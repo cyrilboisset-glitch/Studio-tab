@@ -31,6 +31,7 @@ private const val SONG = "song"
 private const val INBOX = "inbox"
 private const val SETTINGS = "settings"
 private const val PLAYER = "player"
+private const val PLUGPRO = "plugpro"
 
 @Composable
 fun AppRoot(vm: MainViewModel) {
@@ -49,6 +50,8 @@ fun AppRoot(vm: MainViewModel) {
     val runs by vm.runs.collectAsState()
     val updateState by vm.updateState.collectAsState()
     val playerState by vm.player.state.collectAsState()
+    val plugProUi by vm.plugPro.ui.collectAsState()
+    val plugProFound by vm.plugPro.found.collectAsState()
 
     val snackbar = remember { SnackbarHostState() }
     var screen by rememberSaveable { mutableStateOf(LIBRARY) }
@@ -148,6 +151,38 @@ fun AppRoot(vm: MainViewModel) {
                     onClearMessage = vm.player::clearMessage,
                 ),
             )
+            PLUGPRO -> PlugProScreen(
+                ui = plugProUi,
+                found = plugProFound,
+                lastAddress = current.plugProAddress,
+                lastName = current.plugProName,
+                snackbar = snackbar,
+                actions = PlugProActions(
+                    onBack = { vm.plugPro.stopTuner(); screen = LIBRARY },
+                    scan = vm.plugPro::scan,
+                    stopScan = vm.plugPro::stopScan,
+                    connect = vm.plugPro::connect,
+                    disconnect = vm.plugPro::disconnect,
+                    reload = vm.plugPro::reloadPresets,
+                    selectPreset = vm.plugPro::selectPreset,
+                    setReservedSlot = vm.plugPro::setReservedSlot,
+                    setParam = vm.plugPro::setParam,
+                    setEffect = vm.plugPro::setEffect,
+                    setEnabled = vm.plugPro::setEnabled,
+                    setMaster = vm.plugPro::setMaster,
+                    revert = vm.plugPro::revertDraft,
+                    save = { vm.plugPro.saveDraft(confirmed = true) },
+                    startTuner = vm.plugPro::startTuner,
+                    stopTuner = vm.plugPro::stopTuner,
+                    setTunerMode = vm.plugPro::setTunerMode,
+                    setTunerReference = vm.plugPro::setTunerReference,
+                    setTunerMuted = vm.plugPro::setTunerMuted,
+                    clearMessage = vm.plugPro::clearMessage,
+                    hasPermissions = vm.plugPro::hasPermissions,
+                    isBluetoothOn = vm.plugPro::isBluetoothOn,
+                    isSupported = vm.plugPro::isSupported,
+                ),
+            )
             INBOX -> InboxScreen(
                 items = inbox,
                 settings = current,
@@ -195,6 +230,7 @@ fun AppRoot(vm: MainViewModel) {
                 onSong = { selectedBase = it.baseName; screen = SONG },
                 onInbox = { screen = INBOX },
                 onSettings = { screen = SETTINGS },
+                onPlugPro = { screen = PLUGPRO },
                 onRefresh = vm::requestRefresh,
                 onPickFiles = vm::addUris,
             )

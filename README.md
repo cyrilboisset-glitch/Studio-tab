@@ -3,13 +3,41 @@
 Appli Android (Kotlin + Jetpack Compose) 100 % hors ligne : sépare un morceau en pistes, crée des backing tracks,
 génère des tablatures et règle un NUX Mighty Plug Pro. Cible : Xiaomi 14T, Android 16.
 
-**État : phases 1 à 3 terminées (import, séparation des pistes, lecteur multipiste).**
+**État : phases 1 à 3 terminées (import, séparation des pistes, lecteur multipiste) ; phase 5 (pont Bluetooth Plug Pro) livrée, à valider sur le téléphone.**
 
 La transcription en tablatures (phase 4, Basic Pitch) a été **retirée** : trop imprécise (octaves douteuses sur une basse
 saturée, notes parasites, tempo à corriger). Le code reste dans l'historique git (commit `1c3e722`). Le dossier
 « 4 Tablatures » de l'arborescence est conservé tel quel mais plus alimenté par l'appli.
 
-Prochaine étape : backing track avec amplis et multi-effets (direction à préciser).
+Direction choisie : backing track + amplis et multi-effets, en deux temps : (1) piloter le NUX Mighty Plug Pro en
+Bluetooth (phase 5, ci-dessous) ; (2) plus tard, simuler amplis et effets dans l'appli si la latence Android le permet.
+Reste prévu : phase 6 (analyser le son d'une piste pour proposer un preset au Plug Pro).
+
+## Phase 5 : pont Bluetooth avec le NUX Mighty Plug Pro
+
+Bouton **Plug Pro** en haut de la bibliothèque. Quatre onglets :
+
+- **Connexion** : recherche, connexion Bluetooth Low Energy MIDI (le téléphone se connecte directement, sans appairage
+  dans les réglages d'Android), version du firmware. Rappel affiché : **fermer l'appli MightyAmp** pendant la connexion.
+  Permission demandée : « Appareils à proximité » (Bluetooth), jamais la localisation. La batterie n'est pas
+  transmise par le Plug Pro.
+- **Presets** : les 7 presets lus sur l'appareil (ampli, baffle, effets allumés), choix du preset actif, choix de
+  l'**emplacement réservé** (le 7 par défaut).
+- **Éditeur** : les 29 amplis, 34 baffles + 20 IR perso, compresseur, distorsions, égaliseur, noise gate, modulation,
+  delay et reverb, avec tous leurs réglages. Les changements sont envoyés **en direct** au Plug Pro.
+- **Accordeur** : celui du Plug Pro (modes guitare, basse, chromatique), diapason 430-450 Hz.
+
+**Règle de sécurité** : l'éditeur ne travaille que sur le preset réservé (il le sélectionne au premier geste), et
+la seule commande qui écrit dans la mémoire de l'appareil (« Enregistrer ») n'est envoyée qu'après une confirmation
+et seulement pour ce preset (`SaveGuard`, testé). Les 6 autres presets ne sont jamais modifiés, même provisoirement.
+
+Le catalogue des effets (noms, numéros de CC, positions dans le preset, valeurs par défaut) est **généré** par
+`tools/gen_plugpro_catalog.py` à partir des sources de Mightier Amp ; le protocole (UUID Bluetooth, SysEx, CC) est
+réimplémenté en Kotlin dans `engine/…/plugpro/`. Les tests vérifient que les trames sont octet pour octet celles de
+Mightier Amp. **Aucun test n'a pu être fait avec un vrai Plug Pro avant livraison.**
+
+Limites connues : le temps de delay est affiché de 0 à 100 (pas en millisecondes) ; l'ordre des modules n'est pas
+modifiable depuis l'écran ; la connexion ne survit pas à la fermeture de l'appli par Android.
 
 ## Phase 3 : lecteur multipiste (backing track)
 
@@ -77,7 +105,7 @@ celui installé, puis, si une version plus récente existe, la télécharge et l
   interdits (`/ \ : * ? " < > |`) sont retirés, les accents sont conservés.
 - **Bibliothèque** : pochette, titre, artiste, état (Non traitée / Pistes prêtes).
   Chaque fiche a les boutons **Source** et **Pistes** qui ouvrent le dossier, et un bouton **Renommer**.
-- **Internet uniquement pour le bouton « Mise à jour »** : aucun fichier audio ne quitte le téléphone.
+- **Internet uniquement pour le bouton « Mise à jour »** : aucun fichier audio ne quitte le téléphone. Le Bluetooth ne sert qu'au Plug Pro.
 
 ## Organisation du code
 
@@ -124,3 +152,9 @@ app/src/main/kotlin/com/studiotab/app/
 
 Principe : **le système de fichiers fait foi**. La base Room n'est qu'un cache ; si elle est perdue, la bibliothèque
 est reconstruite en relisant les dossiers.
+
+## Remerciements et licences
+
+- **Mightier Amp** (https://github.com/tuntorius/mightier_amp), © 2020-2021 Dian Iliev (Tuntorius), licence MIT : le
+  protocole du Plug Pro (UUID, SysEx, numéros de CC) et le catalogue d'effets en sont dérivés. Le texte de la licence
+  est dans `NOTICE-MightierAmp.md`.

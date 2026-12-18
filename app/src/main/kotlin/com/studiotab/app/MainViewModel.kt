@@ -71,6 +71,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** Lecteur multipiste (vit autant que l'appli, pas que l'écran). */
     val player = container.player
 
+    /** Pont Bluetooth vers le NUX Mighty Plug Pro (vit autant que l'appli). */
+    val plugPro = container.plugPro
+
     val updateState: StateFlow<UpdateState> = container.updater.state
     fun checkUpdate() = container.updater.check()
     fun installUpdate(info: UpdateInfo) = container.updater.downloadAndInstall(info)

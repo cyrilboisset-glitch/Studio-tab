@@ -31,6 +31,11 @@ data class AppSettings(
     val initialScanDone: Boolean = false,
     /** Nombre de threads de calcul du modèle d'IA. */
     val separationThreads: Int = 4,
+    /** Preset du Plug Pro réservé à Studio Tab (0 à 6) : le seul où l'appli peut enregistrer. Défaut : le 7. */
+    val plugProSlot: Int = 6,
+    /** Dernier Plug Pro connecté, pour se reconnecter en un geste. */
+    val plugProAddress: String? = null,
+    val plugProName: String? = null,
 )
 
 /** Résultat d'une séparation terminée, pour juger des performances. */
@@ -53,6 +58,9 @@ class SettingsRepository(private val context: Context) {
         val ONBOARD = booleanPreferencesKey("onboarding_done")
         val INITIAL = booleanPreferencesKey("initial_scan_done")
         val THREADS = intPreferencesKey("separation_threads")
+        val PLUG_SLOT = intPreferencesKey("plugpro_slot")
+        val PLUG_ADDRESS = stringPreferencesKey("plugpro_address")
+        val PLUG_NAME = stringPreferencesKey("plugpro_name")
         const val RUN_PREFIX = "run_"
         const val MIX_PREFIX = "mix_"
     }
@@ -67,6 +75,9 @@ class SettingsRepository(private val context: Context) {
             onboardingDone = p[Keys.ONBOARD] ?: false,
             initialScanDone = p[Keys.INITIAL] ?: false,
             separationThreads = p[Keys.THREADS] ?: 4,
+            plugProSlot = (p[Keys.PLUG_SLOT] ?: 6).coerceIn(0, 6),
+            plugProAddress = p[Keys.PLUG_ADDRESS],
+            plugProName = p[Keys.PLUG_NAME],
         )
     }
 
@@ -116,6 +127,13 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun setSeparationThreads(value: Int) = context.dataStore.edit { it[Keys.THREADS] = value.coerceIn(1, 8) }
+
+    suspend fun setPlugProSlot(slot: Int) = context.dataStore.edit { it[Keys.PLUG_SLOT] = slot.coerceIn(0, 6) }
+
+    suspend fun setPlugProDevice(address: String, name: String) = context.dataStore.edit {
+        it[Keys.PLUG_ADDRESS] = address
+        it[Keys.PLUG_NAME] = name
+    }
 
     suspend fun current(): AppSettings = data.first()
 

@@ -12,6 +12,8 @@ import com.studiotab.app.data.settings.SettingsRepository
 import com.studiotab.app.data.storage.Saf
 import com.studiotab.app.data.storage.StorageRepository
 import com.studiotab.app.player.PlayerController
+import com.studiotab.app.plugpro.PlugProController
+import com.studiotab.app.plugpro.PlugProLink
 import com.studiotab.app.separation.SeparationManager
 import com.studiotab.app.update.Updater
 import com.studiotab.app.work.Notifier
@@ -33,6 +35,7 @@ class AppContainer(context: Context) {
     val separation = SeparationManager(context, settings, storage, saf, library, songDao, notifier)
     val updater = Updater(context)
     val player = PlayerController(context, settings, storage, saf, songDao)
+    val plugPro = PlugProController(PlugProLink(context), settings)
 
     /** Vrai quand l'appli est à l'écran : on n'envoie alors pas de notification. */
     @Volatile

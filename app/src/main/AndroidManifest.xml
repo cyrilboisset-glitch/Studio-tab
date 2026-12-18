@@ -13,6 +13,14 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- Internet : utilisé UNIQUEMENT par le bouton « Mise à jour » (Réglages), jamais pour les fichiers audio. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Bluetooth : pilotage du NUX Mighty Plug Pro. La recherche n'est pas utilisée pour la localisation. -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-feature
+        android:name="android.hardware.bluetooth_le"
+        android:required="false" />
     <!-- Installer la nouvelle version de l'appli par-dessus l'ancienne. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
