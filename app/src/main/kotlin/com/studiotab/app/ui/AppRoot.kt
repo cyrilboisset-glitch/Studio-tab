@@ -35,6 +35,8 @@ private const val SETTINGS = "settings"
 private const val PLAYER = "player"
 private const val PLUGPRO = "plugpro"
 private const val ANALYSIS = "analysis"
+private const val SIM = "sim"
+private const val CORRECTION = "correction"
 
 @Composable
 fun AppRoot(vm: MainViewModel) {
@@ -56,6 +58,9 @@ fun AppRoot(vm: MainViewModel) {
     val plugProUi by vm.plugPro.ui.collectAsState()
     val plugProFound by vm.plugPro.found.collectAsState()
     val analysisUi by vm.analysis.ui.collectAsState()
+    val simUi by vm.sim.ui.collectAsState()
+    val correctionUi by vm.correction.ui.collectAsState()
+    val rigUi by vm.sim.rig.ui.collectAsState()
 
     val snackbar = remember { SnackbarHostState() }
     var screen by rememberSaveable { mutableStateOf(LIBRARY) }
@@ -100,7 +105,7 @@ fun AppRoot(vm: MainViewModel) {
     }
 
     BackHandler(enabled = !setupNeeded && screen != LIBRARY) {
-        screen = if (screen == PLAYER || screen == ANALYSIS) SONG else LIBRARY
+        screen = when (screen) { PLAYER, ANALYSIS -> SONG; CORRECTION -> ANALYSIS; else -> LIBRARY }
     }
 
     if (setupNeeded) {
@@ -139,6 +144,53 @@ fun AppRoot(vm: MainViewModel) {
                     screen = ANALYSIS
                 },
             )
+            SIM -> SimScreen(
+                ui = simUi,
+                rig = rigUi,
+                plugProReady = plugProUi.link is PlugProLink.State.Ready,
+                plugProHasDraft = plugProUi.draft != null,
+                snackbar = snackbar,
+                actions = SimActions(
+                    onBack = { screen = LIBRARY },
+                    start = vm.sim::start,
+                    stop = vm.sim::stop,
+                    refreshInputs = vm.sim::refreshInputs,
+                    selectInput = vm.sim::selectInput,
+                    setInputGain = vm.sim::setInputGain,
+                    edit = ModuleEdit(vm.sim::setParam, vm.sim::setEffect, vm.sim::setEnabled),
+                    setMaster = vm.sim::setMaster,
+                    copyFromPlugPro = { plugProUi.draft?.let { vm.sim.replace(it) } },
+                    sendToPlugPro = {
+                        vm.plugPro.applyDraft(simUi.preset.copy())
+                        plugProTab = 2
+                        screen = PLUGPRO
+                    },
+                    reset = { vm.sim.replace(com.studiotab.engine.plugpro.PlugProPreset.defaults()) },
+                    clearMessage = vm.sim::clearMessage,
+                ),
+            )
+            CORRECTION -> CorrectionScreen(
+                ui = correctionUi,
+                hasReference = analysisUi.phase is AnalysisPhase.Done,
+                simRunning = rigUi.running,
+                plugProReady = plugProUi.link is PlugProLink.State.Ready,
+                snackbar = snackbar,
+                actions = CorrectionActions(
+                    onBack = { vm.correction.reset(); screen = ANALYSIS },
+                    setTarget = vm.correction::setTarget,
+                    inputs = vm.correction::inputs,
+                    selectInput = vm.correction::selectInput,
+                    setSeconds = vm.correction::setSeconds,
+                    record = vm.correction::record,
+                    stop = vm.correction::stopRecording,
+                    apply = vm.correction::applyCorrection,
+                    reset = vm.correction::reset,
+                    openSimulator = { screen = SIM },
+                    openPlugPro = { plugProTab = 2; screen = PLUGPRO },
+                    startSim = vm.sim::start,
+                    stopSim = vm.sim::stop,
+                ),
+            )
             ANALYSIS -> AnalysisScreen(
                 title = songs.firstOrNull { it.baseName == selectedBase }?.let { "${it.artist} - ${it.title}" } ?: "",
                 ui = analysisUi,
@@ -149,6 +201,11 @@ fun AppRoot(vm: MainViewModel) {
                     setInstrument = vm.analysis::setInstrument,
                     analyze = vm.analysis::analyze,
                     reset = vm.analysis::reset,
+                    openCorrection = { screen = CORRECTION },
+                    tryInSimulator = {
+                        (analysisUi.phase as? AnalysisPhase.Done)?.let { vm.sim.replace(it.plan.preset) }
+                        screen = SIM
+                    },
                     sendToPlugPro = {
                         val done = analysisUi.phase as? AnalysisPhase.Done
                         if (done != null && plugProUi.link is PlugProLink.State.Ready) {
@@ -263,6 +320,7 @@ fun AppRoot(vm: MainViewModel) {
                 onInbox = { screen = INBOX },
                 onSettings = { screen = SETTINGS },
                 onPlugPro = { screen = PLUGPRO },
+                onSimulator = { screen = SIM },
                 onRefresh = vm::requestRefresh,
                 onPickFiles = vm::addUris,
             )

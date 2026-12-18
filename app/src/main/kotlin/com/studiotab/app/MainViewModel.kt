@@ -77,6 +77,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** Analyse du son d'une piste guitare ou basse (phase 6). */
     val analysis = container.analysis
 
+    /** Simulateur d'ampli et d'effets en temps réel. */
+    val sim = container.sim
+
+    /** Boucle de correction (enregistrer, comparer, corriger). */
+    val correction = container.correction
+
     val updateState: StateFlow<UpdateState> = container.updater.state
     fun checkUpdate() = container.updater.check()
     fun installUpdate(info: UpdateInfo) = container.updater.downloadAndInstall(info)

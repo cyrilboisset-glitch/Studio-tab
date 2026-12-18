@@ -61,6 +61,8 @@ class SettingsRepository(private val context: Context) {
         val PLUG_SLOT = intPreferencesKey("plugpro_slot")
         val PLUG_ADDRESS = stringPreferencesKey("plugpro_address")
         val PLUG_NAME = stringPreferencesKey("plugpro_name")
+        val SIM_PRESET = stringPreferencesKey("sim_preset")
+        val SIM_INPUT_GAIN = intPreferencesKey("sim_input_gain")
         const val RUN_PREFIX = "run_"
         const val MIX_PREFIX = "mix_"
     }
@@ -134,6 +136,15 @@ class SettingsRepository(private val context: Context) {
         it[Keys.PLUG_ADDRESS] = address
         it[Keys.PLUG_NAME] = name
     }
+
+    /** Dernier preset du simulateur d'ampli (texte de [com.studiotab.engine.plugpro.PresetCodec]) et gain d'entrée. */
+    suspend fun loadSimPreset(): String? = context.dataStore.data.first()[Keys.SIM_PRESET]
+
+    suspend fun saveSimPreset(text: String) = context.dataStore.edit { it[Keys.SIM_PRESET] = text }
+
+    suspend fun loadSimInputGain(): Int = context.dataStore.data.first()[Keys.SIM_INPUT_GAIN] ?: 0
+
+    suspend fun saveSimInputGain(db: Int) = context.dataStore.edit { it[Keys.SIM_INPUT_GAIN] = db.coerceIn(-12, 36) }
 
     suspend fun current(): AppSettings = data.first()
 

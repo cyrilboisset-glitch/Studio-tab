@@ -12,6 +12,8 @@
     <!-- Lecteur multipiste : lecture gardée en vie par un service de premier plan. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- Internet : utilisé UNIQUEMENT par le bouton « Mise à jour » (Réglages), jamais pour les fichiers audio. -->
+    <!-- Micro / entrée USB : uniquement pour le simulateur d'ampli et l'enregistrement de contrôle ; rien n'est envoyé en ligne. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Bluetooth : pilotage du NUX Mighty Plug Pro. La recherche n'est pas utilisée pour la localisation. -->
     <uses-permission

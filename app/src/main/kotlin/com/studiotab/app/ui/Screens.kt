@@ -121,6 +121,7 @@ fun LibraryScreen(
     onInbox: () -> Unit,
     onSettings: () -> Unit,
     onPlugPro: () -> Unit,
+    onSimulator: () -> Unit,
     onRefresh: () -> Unit,
     onPickFiles: (List<Uri>) -> Unit,
 ) {
@@ -132,6 +133,7 @@ fun LibraryScreen(
             TopAppBar(
                 title = { Text("Studio Tab") },
                 actions = {
+                    TextButton(onClick = onSimulator) { Text("Simulateur") }
                     TextButton(onClick = onPlugPro) { Text("Plug Pro") }
                     IconButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, contentDescription = "Actualiser") }
                     IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, contentDescription = "Réglages") }

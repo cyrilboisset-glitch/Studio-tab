@@ -413,7 +413,7 @@ private fun EditorTab(ui: PlugProUi, ready: Boolean, actions: PlugProActions, on
             }
         }
         items(draft.order.mapNotNull { head -> draft.modules.firstOrNull { it.def.head == head } }, key = { it.def.key }) { m ->
-            ModuleCard(m, actions)
+            ModuleCard(m, ModuleEdit(actions.setParam, actions.setEffect, actions.setEnabled))
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -432,15 +432,22 @@ private fun EditorTab(ui: PlugProUi, ready: Boolean, actions: PlugProActions, on
 /** Libellé en dB du niveau général (même conversion que les réglages de gain en dB du Plug Pro). */
 private fun masterLabel(wire: Int): String = "%+.1f dB".format(java.util.Locale.FRANCE, wire / 100.0 * 24 - 12)
 
+/** Les trois façons de modifier un module, communes à l'éditeur du Plug Pro et à celui du simulateur. */
+class ModuleEdit(
+    val setParam: (module: String, index: Int, value: Int) -> Unit,
+    val setEffect: (module: String, pos: Int) -> Unit,
+    val setEnabled: (module: String, on: Boolean) -> Unit,
+)
+
 @Composable
-private fun ModuleCard(m: ModuleState, actions: PlugProActions) {
+internal fun ModuleCard(m: ModuleState, edit: ModuleEdit) {
     var menu by remember { mutableStateOf(false) }
     val key = m.def.key
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(m.def.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                Switch(checked = m.enabled, onCheckedChange = { actions.setEnabled(key, it) })
+                Switch(checked = m.enabled, onCheckedChange = { edit.setEnabled(key, it) })
             }
             if (m.def.effects.size > 1) {
                 Box {
@@ -451,7 +458,7 @@ private fun ModuleCard(m: ModuleState, actions: PlugProActions) {
                         m.def.effects.forEachIndexed { pos, e ->
                             DropdownMenuItem(
                                 text = { Text(e.name + (e.category?.let { "  ·  $it" } ?: "")) },
-                                onClick = { menu = false; if (pos != m.effectPos) actions.setEffect(key, pos) },
+                                onClick = { menu = false; if (pos != m.effectPos) edit.setEffect(key, pos) },
                             )
                         }
                     }
@@ -465,11 +472,11 @@ private fun ModuleCard(m: ModuleState, actions: PlugProActions) {
                     Text(p.name, style = MaterialTheme.typography.bodyMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         p.switchLabels.forEachIndexed { idx, label ->
-                            FilterChip(selected = v == idx, onClick = { actions.setParam(key, i, idx) }, label = { Text(label) })
+                            FilterChip(selected = v == idx, onClick = { edit.setParam(key, i, idx) }, label = { Text(label) })
                         }
                     }
                 } else {
-                    SliderRow(p.name, PlugProValues.label(p, v), v, 0, PlugProValues.max(p)) { actions.setParam(key, i, it) }
+                    SliderRow(p.name, PlugProValues.label(p, v), v, 0, PlugProValues.max(p)) { edit.setParam(key, i, it) }
                 }
             }
         }
@@ -477,7 +484,7 @@ private fun ModuleCard(m: ModuleState, actions: PlugProActions) {
 }
 
 @Composable
-private fun SliderRow(name: String, valueLabel: String, value: Int, min: Int, max: Int, onChange: (Int) -> Unit) {
+internal fun SliderRow(name: String, valueLabel: String, value: Int, min: Int, max: Int, onChange: (Int) -> Unit) {
     Column {
         Row {
             Text(name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))

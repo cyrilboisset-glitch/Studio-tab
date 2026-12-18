@@ -39,6 +39,8 @@ class AnalysisActions(
     val analyze: () -> Unit,
     val reset: () -> Unit,
     val sendToPlugPro: () -> Unit,
+    val tryInSimulator: () -> Unit,
+    val openCorrection: () -> Unit,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -130,6 +132,8 @@ fun AnalysisScreen(
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Button(onClick = actions.sendToPlugPro, modifier = Modifier.fillMaxWidth()) { Text("Envoyer au Plug Pro") }
+                    OutlinedButton(onClick = actions.tryInSimulator, modifier = Modifier.fillMaxWidth()) { Text("Essayer dans le simulateur") }
+                    OutlinedButton(onClick = actions.openCorrection, modifier = Modifier.fillMaxWidth()) { Text("Corriger avec ma prise (enregistrer et comparer)") }
                     OutlinedButton(onClick = actions.analyze, modifier = Modifier.fillMaxWidth()) { Text("Refaire l'analyse") }
                 }
             }

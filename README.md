@@ -3,7 +3,7 @@
 Appli Android (Kotlin + Jetpack Compose) 100 % hors ligne : sépare un morceau en pistes, crée des backing tracks,
 génère des tablatures et règle un NUX Mighty Plug Pro. Cible : Xiaomi 14T, Android 16.
 
-**État : phases 1 à 3 et 5 validées (import, séparation, lecteur multipiste, pont Bluetooth Plug Pro) ; phase 6 (analyse du son → preset) livrée, à valider à l'oreille sur le téléphone.**
+**État : phases 1 à 3 et 5 validées (import, séparation, lecteur multipiste, pont Bluetooth Plug Pro) ; phase 6 (analyse du son → preset), boucle de correction USB-C (6b) et simulateur d'ampli en temps réel livrés, à valider à l'oreille sur le téléphone.**
 
 La transcription en tablatures (phase 4, Basic Pitch) a été **retirée** : trop imprécise (octaves douteuses sur une basse
 saturée, notes parasites, tempo à corriger). Le code reste dans l'historique git (commit `1c3e722`). Le dossier
@@ -11,8 +11,26 @@ saturée, notes parasites, tempo à corriger). Le code reste dans l'historique g
 
 Direction choisie : backing track + amplis et multi-effets, en deux temps : (1) piloter le NUX Mighty Plug Pro en
 Bluetooth (phase 5, ci-dessous) ; (2) plus tard, simuler amplis et effets dans l'appli si la latence Android le permet.
-Phase 6 : analyser le son d'une piste pour proposer un preset au Plug Pro (ci-dessous). Reste prévu : phase 6b (boucle de
-correction par USB-C) puis simulation d'amplis dans l'appli.
+Phase 6 : analyser le son d'une piste pour proposer un preset au Plug Pro ; boucle de correction par USB-C (6b) ;
+simulateur d'amplis et d'effets dans l'appli : voir les sections ci-dessous.
+
+## Simulateur d'ampli et boucle de correction (version 0.7.0)
+
+**Simulateur** (écran « Simulateur » de la bibliothèque) : l'entrée audio (interface USB, Plug Pro en mode USB « Dry Out »,
+prise casque, micro) passe dans un moteur DSP écrit en Kotlin (`engine/.../sim`) qui rejoue un preset du Plug Pro : noise gate,
+compresseur, pédales de distorsion, amplis, baffles, égaliseurs, modulations, delays, réverbérations. Les 109 effets du
+catalogue sont tous simulés, mais **de façon approximative** : ce sont des modèles génériques (courbes de saturation,
+filtres de baffle, durées de réverbération) réglés sans pouvoir comparer à l'appareil, pas des copies du Plug Pro.
+Le volume de sortie est calibré pour rester proche d'un réglage de gain à l'autre. Le simulateur utilise l'API audio Java
+d'Android, pas Oboe : sa latence réelle n'a pas pu être mesurée (l'écran affiche seulement la taille des tampons). Il ne tourne
+que pendant que l'appli est affichée. Le lecteur multipiste peut jouer en même temps (deux flux audio séparés).
+
+**Boucle de correction** (depuis l'écran « Analyse du son ») : vous jouez par-dessus le morceau, l'appli enregistre votre prise
+(depuis le Plug Pro en USB-C mode « Normal », ou depuis la sortie du simulateur), la mesure comme la piste d'origine et propose
+des corrections bornées (gain, basses, aigus, présence, réverbération, delay). Sur des sons fabriqués par le simulateur, les
+corrections réduisent l'écart en un à deux tours ; sur un vrai morceau (autre jeu, autre mixage) ce n'est pas démontré.
+
+Permission ajoutée : **microphone** (`RECORD_AUDIO`), uniquement pour ces deux écrans ; aucun son n'est envoyé en ligne.
 
 ## Phase 6 : analyse du son et preset proposé
 
