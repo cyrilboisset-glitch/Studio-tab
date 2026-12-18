@@ -114,6 +114,27 @@ class TranscriptionTest {
         }
     }
 
+    @Test fun `une note isolee a l'octave est ramenee pres de ses voisines`() {
+        fun n(start: Int, midi: Int) = NoteEvent(start, start + 8, midi, 0.8f)
+        val line = listOf(n(0, 38), n(10, 38), n(20, 50), n(30, 38), n(40, 38))
+        val fixed = NoteCleanup.fixOctaveSpikes(line)
+        assertEquals(listOf(38, 38, 38, 38, 38), fixed.map { it.midi })
+        // Une montée réelle n'est pas touchée.
+        val climb = listOf(n(0, 38), n(10, 43), n(20, 50), n(30, 55))
+        assertEquals(climb.map { it.midi }, NoteCleanup.fixOctaveSpikes(climb).map { it.midi })
+        // Un grand saut vers une autre région, sans retour, non plus.
+        val jump = listOf(n(0, 38), n(10, 38), n(20, 50), n(30, 50))
+        assertEquals(jump.map { it.midi }, NoteCleanup.fixOctaveSpikes(jump).map { it.midi })
+    }
+
+    @Test fun `un tempo double est ramene a une plage plausible`() {
+        for ((bpm, expected) in listOf(186.0 to 93.0, 170.0 to 85.0, 66.0 to 132.0)) {
+            val down = 0.2
+            val est = TempoEstimator.estimate(clickTrack(bpm, 45.0, down), sr)!!
+            assertEquals("tempo replié pour $bpm", expected, est.bpm, 0.6)
+        }
+    }
+
     // ───────── Avec le vrai modèle ─────────
 
     @Test fun `ligne de basse synthetique transcrite par le vrai modele`() {

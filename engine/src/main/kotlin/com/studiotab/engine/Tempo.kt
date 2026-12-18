@@ -23,6 +23,14 @@ object TempoEstimator {
     const val MIN_BPM = 50.0
     const val MAX_BPM = 200.0
 
+    /**
+     * Le tempo est ramené dans [FOLD_MIN, FOLD_MAX) en doublant ou divisant par 2 : les attaques tombent aussi bien
+     * sur les croches que sur les noires, et l'autocorrélation hésite souvent d'un facteur 2 (mesuré : 186 au lieu de 93).
+     * L'utilisateur peut toujours corriger avec ×2 / ÷2.
+     */
+    const val FOLD_MIN = 72.0
+    const val FOLD_MAX = 150.0
+
     fun estimate(audio: FloatArray, sampleRate: Int): TempoEstimate? {
         val flux = onsetStrength(audio)
         if (flux.size < 200) return null
@@ -49,6 +57,8 @@ object TempoEstimator {
             bpm += 0.5
         }
         if (bestBpm <= 0) return null
+        while (bestBpm >= FOLD_MAX) bestBpm /= 2
+        while (bestBpm < FOLD_MIN) bestBpm *= 2
 
         // Affinage par repliement : la bonne période donne un histogramme de phase très pointu.
         var refined = bestBpm

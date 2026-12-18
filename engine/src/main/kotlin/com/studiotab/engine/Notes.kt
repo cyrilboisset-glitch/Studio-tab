@@ -111,7 +111,7 @@ object NoteCleanup {
         monophonic: Boolean,
     ): List<NoteEvent> {
         val kept = notes.filter { it.midi in minMidi..maxMidi && it.frames >= minFrames && it.amplitude >= minAmplitude }
-        return if (monophonic) monophonize(removeHarmonicGhosts(kept), minFrames) else kept
+        return if (monophonic) fixOctaveSpikes(monophonize(removeHarmonicGhosts(kept), minFrames)) else kept
     }
 
     /**
@@ -165,6 +165,30 @@ object NoteCleanup {
         return out
     }
 
+    /**
+     * Sur une ligne de basse, une note isolée à une ou deux octaves de ses deux voisines (qui sont proches l'une de
+     * l'autre) est presque toujours un harmonique pris pour la note : on la ramène dans l'octave des voisines.
+     */
+    fun fixOctaveSpikes(notes: List<NoteEvent>): List<NoteEvent> {
+        if (notes.size < 3) return notes
+        val out = notes.toMutableList()
+        for (i in 1 until out.size - 1) {
+            val prev = out[i - 1]
+            val cur = out[i]
+            val next = notes[i + 1]
+            if (cur.startFrame - prev.endFrame > SPIKE_GAP_FRAMES || next.startFrame - cur.endFrame > SPIKE_GAP_FRAMES) continue
+            if (abs(prev.midi - next.midi) > 3) continue
+            val ref = (prev.midi + next.midi) / 2.0
+            val off = cur.midi - ref
+            if (abs(off) < 10) continue
+            val k = Math.round(off / 12.0).toInt()
+            val folded = cur.midi - 12 * k
+            if (k != 0 && abs(folded - ref) <= 3) out[i] = cur.copy(midi = folded)
+        }
+        return out
+    }
+
+    private const val SPIKE_GAP_FRAMES = 26
     private const val SIMULTANEOUS = 2
     private const val GHOST_MAX_FRAMES = 16
     private const val GHOST_RATIO = 0.9f

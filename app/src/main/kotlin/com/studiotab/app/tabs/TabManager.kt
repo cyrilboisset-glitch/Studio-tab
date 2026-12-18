@@ -52,6 +52,8 @@ data class InstrumentTab(
     val instrument: Instrument,
     val tuning: Tuning,
     val sensitivity: Sensitivity,
+    /** Décalage d'octave appliqué aux notes détectées (−1, 0 ou +1). */
+    val octave: Int,
     /** Null tant que l'instrument n'a pas été transcrit. */
     val score: TabScore?,
 )
@@ -67,6 +69,8 @@ data class TabsUi(
     /** Résultat du dernier enregistrement des fichiers, pour l'affichage. */
     val saveMessage: String? = null,
     val loading: Boolean = false,
+    /** Tempo calculé par une ancienne version de l'algorithme : à recalculer. */
+    val tempoOutdated: Boolean = false,
 )
 
 /**
@@ -97,7 +101,7 @@ class TabManager(
         data class Running(val base: String, val instrument: Instrument, val stage: Stage, val fraction: Float) : Status
     }
 
-    private data class TabJob(val base: String, val instrument: Instrument)
+    private data class TabJob(val base: String, val instrument: Instrument, val tempoOnly: Boolean)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val decoder = AudioDecoder(context)
@@ -115,6 +119,9 @@ class TabManager(
     private val _open = MutableStateFlow<TabsUi?>(null)
     val open: StateFlow<TabsUi?> = _open
 
+    /** Tâches « tempo seul » en attente : pas de nouveau calcul du modèle, juste le tempo. */
+    private val tempoOnlyJobs = mutableSetOf<Pair<String, Instrument>>()
+
     private val runnerLock = Mutex()
     private val exportLock = Mutex()
     private val lock = Any()
@@ -129,10 +136,11 @@ class TabManager(
     fun hasWork(): Boolean = synchronized(lock) { _queued.value.isNotEmpty() }
 
     /** @return false si cette transcription est déjà en attente ou en cours. */
-    fun enqueue(base: String, instrument: Instrument): Boolean = synchronized(lock) {
+    fun enqueue(base: String, instrument: Instrument, tempoOnly: Boolean = false): Boolean = synchronized(lock) {
         val running = _status.value as? Status.Running
         if (running?.base == base && running.instrument == instrument) return false
         if ((base to instrument) in _queued.value) return false
+        if (tempoOnly) tempoOnlyJobs += base to instrument else tempoOnlyJobs -= base to instrument
         _failures.update { it - base }
         _queued.update { it + (base to instrument) }
         true
@@ -147,12 +155,12 @@ class TabManager(
         if (!runnerLock.tryLock()) return
         try {
             while (true) {
-                val next = synchronized(lock) {
+                val job = synchronized(lock) {
                     val head = _queued.value.firstOrNull()
                     if (head != null) _queued.update { it.drop(1) }
-                    head
+                    head?.let { TabJob(it.first, it.second, tempoOnlyJobs.remove(it)) }
                 } ?: break
-                runJob(TabJob(next.first, next.second))
+                runJob(job)
             }
         } finally {
             _status.value = Status.Idle
@@ -164,6 +172,7 @@ class TabManager(
     private suspend fun runJob(job: TabJob) = withContext(Dispatchers.Default) {
         val base = job.base
         val instrument = job.instrument
+        val tempoOnly = job.tempoOnly
         val work = File(context.cacheDir, "tabs/${System.nanoTime()}").apply { mkdirs() }
         val wake = context.getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "StudioTab:tabs")
@@ -184,24 +193,30 @@ class TabManager(
             fun stemEntry(name: String) = entries.firstOrNull { Naming.stem(it.name).equals(name, ignoreCase = true) }
             val stem = stemEntry(instrument.key) ?: throw IOException("Piste « ${instrument.key} » introuvable.")
 
-            // 1. Piste de l'instrument → mono 22 050 Hz.
-            val audio = decodeMono(stem.uri, work, "instrument") { report(Stage.DECODE, it * 0.3f) }
+            val props = TabStore.load(context, base)
+            var audio: FloatArray? = null
+            if (!tempoOnly) {
+                // 1. Piste de l'instrument → mono 22 050 Hz.
+                audio = decodeMono(stem.uri, work, "instrument") { report(Stage.DECODE, it * 0.3f) }
 
-            // 2. Modèle Basic Pitch.
-            report(Stage.LOAD, 0.3f)
-            val modelFile = models.ensureNotes()
-            val post = OrtNoteModel(modelFile.path, threads = 2).use { model ->
-                report(Stage.NOTES, 0.32f)
-                Transcriber.run(audio, model, { report(Stage.NOTES, 0.32f + 0.5f * it) }, cancelled)
-            }.quantized()
-            Log.i(TAG, "Notes détectées pour $base/${instrument.key} : ${post.frames} images")
+                // 2. Modèle Basic Pitch.
+                report(Stage.LOAD, 0.3f)
+                val modelFile = models.ensureNotes()
+                val post = OrtNoteModel(modelFile.path, threads = 2).use { model ->
+                    report(Stage.NOTES, 0.32f)
+                    Transcriber.run(audio, model, { report(Stage.NOTES, 0.32f + 0.5f * it) }, cancelled)
+                }.quantized()
+                Log.i(TAG, "Notes détectées pour $base/${instrument.key} : ${post.frames} images")
+                props.setProperty("stem.${instrument.key}", "${stem.size}_${stem.modified}")
+                TabStore.savePosteriors(context, base, instrument, post)
+            }
 
             // 3. Tempo, une seule fois par morceau (la basse et la guitare le partagent).
-            val props = TabStore.load(context, base)
-            if (props.getProperty("tempo.bpm") == null) {
+            if (tempoOnly || props.getProperty("tempo.bpm") == null) {
                 report(Stage.TEMPO, 0.82f)
                 val drums = stemEntry("batterie")?.let { decodeMono(it.uri, work, "batterie") { f -> report(Stage.TEMPO, 0.82f + 0.08f * f) } }
-                val estimate = drums?.let { TempoEstimator.estimate(it, 22050) } ?: TempoEstimator.estimate(audio, 22050)
+                val own = audio ?: if (drums == null) decodeMono(stem.uri, work, "instrument") { } else null
+                val estimate = drums?.let { TempoEstimator.estimate(it, 22050) } ?: own?.let { TempoEstimator.estimate(it, 22050) }
                 if (estimate != null) {
                     props.setProperty("tempo.bpm", estimate.bpm.toString())
                     props.setProperty("tempo.down", estimate.downbeatSeconds.toString())
@@ -211,9 +226,8 @@ class TabManager(
                     props.setProperty("tempo.down", "0.0")
                     props.setProperty("tempo.source", "par défaut : tempo non détecté")
                 }
+                props.setProperty("tempo.algo", TEMPO_ALGO)
             }
-            props.setProperty("stem.${instrument.key}", "${stem.size}_${stem.modified}")
-            TabStore.savePosteriors(context, base, instrument, post)
             TabStore.save(context, base, props)
 
             // 4. Fichiers dans « 4 Tablatures ».
@@ -222,7 +236,7 @@ class TabManager(
             library.scan()
             if (openBase == base) openInternal(base)
 
-            notifier.tabsDone(base, instrument.label, SystemClock.elapsedRealtime() - startedAt)
+            if (!tempoOnly) notifier.tabsDone(base, instrument.label, SystemClock.elapsedRealtime() - startedAt)
         } catch (e: SeparationCancelled) {
             Log.i(TAG, "Transcription annulée : $base")
         } catch (e: Throwable) {
@@ -285,9 +299,11 @@ class TabManager(
         val tabs = Instrument.entries.map { i ->
             val tuning = Tunings.find(i, props.getProperty("tuning.${i.key}"))
             val sens = Sensitivity.fromKey(props.getProperty("sens.${i.key}"))
-            InstrumentTab(i, tuning, sens, buildScore(i, tuning, sens, tempo))
+            val octave = octaveOf(props, i)
+            InstrumentTab(i, tuning, sens, octave, buildScore(i, tuning, sens, octave, tempo))
         }
-        _open.value = TabsUi(base, title ?: _open.value?.title ?: base, tempo, tabs, saveMessage)
+        val outdated = posteriors.isNotEmpty() && props.getProperty("tempo.algo") != TEMPO_ALGO
+        _open.value = TabsUi(base, title ?: _open.value?.title ?: base, tempo, tabs, saveMessage, tempoOutdated = outdated)
     }
 
     private fun tempoOf(props: Properties): TempoUi? {
@@ -296,11 +312,16 @@ class TabManager(
         return TempoUi(bpm, down, props.getProperty("tempo.source") ?: "")
     }
 
-    private fun buildScore(i: Instrument, tuning: Tuning, sens: Sensitivity, tempo: TempoUi?): TabScore? {
+    private fun octaveOf(props: Properties, i: Instrument) = props.getProperty("octave.${i.key}")?.toIntOrNull()?.coerceIn(-1, 1) ?: 0
+
+    /** Notes détectées, avec le décalage d'octave demandé (le modèle hésite parfois d'une octave sur une basse saturée). */
+    private fun notesFor(post: Posteriors, i: Instrument, sens: Sensitivity, octave: Int) =
+        Detection.notes(post, i, sens).let { list -> if (octave == 0) list else list.map { it.copy(midi = it.midi + 12 * octave) } }
+
+    private fun buildScore(i: Instrument, tuning: Tuning, sens: Sensitivity, octave: Int, tempo: TempoUi?): TabScore? {
         val post = posteriors[i] ?: return null
         tempo ?: return null
-        val notes = Detection.notes(post, i, sens)
-        return TabBuilder.build(notes, i, tuning, tempo.bpm, tempo.downbeatSeconds)
+        return TabBuilder.build(notesFor(post, i, sens, octave), i, tuning, tempo.bpm, tempo.downbeatSeconds)
     }
 
     // ───────────────────────── Réglages ─────────────────────────
@@ -309,6 +330,19 @@ class TabManager(
 
     fun setSensitivity(instrument: Instrument, sensitivity: Sensitivity) =
         change { it.setProperty("sens.${instrument.key}", sensitivity.key) }
+
+    /** Décale les notes d'une octave (delta = −1 ou +1), dans la limite d'une octave de chaque côté. */
+    fun shiftOctave(instrument: Instrument, delta: Int) = change { p ->
+        val now = octaveOf(p, instrument)
+        p.setProperty("octave.${instrument.key}", (now + delta).coerceIn(-1, 1).toString())
+    }
+
+    /** Fixe le tempo à une valeur saisie. */
+    fun setTempo(bpm: Double) = change { p ->
+        p.setProperty("tempo.bpm", bpm.coerceIn(MIN_BPM, MAX_BPM).toString())
+        p.setProperty("tempo.source", "saisi à la main")
+        p.setProperty("tempo.algo", TEMPO_ALGO)
+    }
 
     /** Tempo : ×2, ÷2 ou ± quelques dixièmes de BPM. Le décalage de la mesure 1 reste le même. */
     fun scaleTempo(factor: Double) = change { p ->
@@ -366,7 +400,7 @@ class TabManager(
                 val post = posteriors[i] ?: TabStore.readPosteriors(context, base, i) ?: return@mapNotNull null
                 val tuning = Tunings.find(i, props.getProperty("tuning.${i.key}"))
                 val sens = Sensitivity.fromKey(props.getProperty("sens.${i.key}"))
-                TabBuilder.build(Detection.notes(post, i, sens), i, tuning, tempo.bpm, tempo.downbeatSeconds)
+                TabBuilder.build(notesFor(post, i, sens, octaveOf(props, i)), i, tuning, tempo.bpm, tempo.downbeatSeconds)
             }
             if (scores.isEmpty()) return@withContext
             val layout = storage.layout() ?: throw IOException("Le dossier « Backing Tracks » n'est pas accessible.")
@@ -400,7 +434,9 @@ class TabManager(
         const val SILENT_PEAK = 1e-5f
         const val WAKE_LOCK_MAX_MS = 60L * 60 * 1000
         const val EXPORT_DELAY_MS = 1500L
-        const val MIN_BPM = 30.0
+        /** Version de l'algorithme de tempo : 2 = repliement dans 72–150 BPM. */
+        const val TEMPO_ALGO = "2"
+        const val MIN_BPM = 40.0
         const val MAX_BPM = 300.0
     }
 }

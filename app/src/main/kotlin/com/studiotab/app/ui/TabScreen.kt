@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,6 +31,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -45,7 +47,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -69,6 +73,9 @@ class TabsActions(
     val onTuning: (Instrument, String) -> Unit,
     val onSensitivity: (Instrument, Sensitivity) -> Unit,
     val onScaleTempo: (Double) -> Unit,
+    val onOctave: (Instrument, Int) -> Unit,
+    val onSetTempo: (Double) -> Unit,
+    val onRecomputeTempo: (Instrument) -> Unit,
     val onNudgeTempo: (Double) -> Unit,
     val onShiftDownbeat: (Int) -> Unit,
     val onLoadPlayer: () -> Unit,
@@ -212,6 +219,13 @@ private fun Settings(ui: TabsUi, tab: InstrumentTab, actions: TabsActions) {
                 )
             }
         }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Octave", style = MaterialTheme.typography.labelLarge)
+            OutlinedButton(onClick = { actions.onOctave(tab.instrument, -1) }, enabled = tab.octave > -1) { Text("Plus grave") }
+            OutlinedButton(onClick = { actions.onOctave(tab.instrument, 1) }, enabled = tab.octave < 1) { Text("Plus aiguë") }
+            if (tab.octave != 0) Text(if (tab.octave > 0) "+1" else "−1", style = MaterialTheme.typography.labelLarge)
+        }
+        var askTempo by remember { mutableStateOf(false) }
         ui.tempo?.let { tempo ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("♩ = ${bpmText(tempo.bpm)}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(end = 4.dp))
@@ -221,12 +235,33 @@ private fun Settings(ui: TabsUi, tab: InstrumentTab, actions: TabsActions) {
                 TextButton(onClick = { actions.onScaleTempo(2.0) }) { Text("×2") }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { actions.onShiftDownbeat(1) }) { Text("Décaler le « 1 » d'un temps") }
+                TextButton(onClick = { actions.onShiftDownbeat(1) }) { Text("Décaler le « 1 »") }
+                TextButton(onClick = { askTempo = true }) { Text("Saisir le tempo") }
+                TextButton(onClick = { actions.onRecomputeTempo(tab.instrument) }) { Text("Recalculer") }
             }
             Text(
                 "Tempo : ${tempo.source}. Mesures en 4/4, tempo constant : si les barres tombent mal, ajustez ci-dessus.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (askTempo) {
+            var text by remember { mutableStateOf("") }
+            val value = text.replace(',', '.').toDoubleOrNull()
+            AlertDialog(
+                onDismissRequest = { askTempo = false },
+                title = { Text("Tempo (BPM)") },
+                text = {
+                    OutlinedTextField(
+                        value = text, onValueChange = { text = it }, singleLine = true,
+                        label = { Text("Par exemple 93") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    )
+                },
+                confirmButton = {
+                    TextButton(enabled = value != null && value in 40.0..300.0, onClick = { askTempo = false; actions.onSetTempo(value!!) }) { Text("OK") }
+                },
+                dismissButton = { TextButton(onClick = { askTempo = false }) { Text("Annuler") } },
             )
         }
         if (tab.score != null && tab.score.adjustedCount > 0) {

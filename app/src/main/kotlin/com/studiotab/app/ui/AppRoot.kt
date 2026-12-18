@@ -56,6 +56,14 @@ fun AppRoot(vm: MainViewModel) {
     val tabQueue by vm.tabQueue.collectAsState()
     val tabFailures by vm.tabFailures.collectAsState()
 
+    // Tempo calculé par une ancienne version (parfois à moitié du bon) : on le recalcule une fois, sans refaire les notes.
+    val outdatedBase = tabsUi?.takeIf { it.tempoOutdated }?.base
+    LaunchedEffect(outdatedBase) {
+        val ui = tabsUi
+        val first = ui?.tabs?.firstOrNull { it.score != null }?.instrument
+        if (ui != null && outdatedBase != null && first != null) vm.recomputeTempo(outdatedBase, first)
+    }
+
     val snackbar = remember { SnackbarHostState() }
     var screen by rememberSaveable { mutableStateOf(LIBRARY) }
     var selectedBase by rememberSaveable { mutableStateOf<String?>(null) }
@@ -153,6 +161,9 @@ fun AppRoot(vm: MainViewModel) {
                     onTuning = vm.tabs::setTuning,
                     onSensitivity = vm.tabs::setSensitivity,
                     onScaleTempo = vm.tabs::scaleTempo,
+                    onOctave = vm.tabs::shiftOctave,
+                    onSetTempo = vm.tabs::setTempo,
+                    onRecomputeTempo = { instrument -> selectedBase?.let { vm.recomputeTempo(it, instrument) } },
                     onNudgeTempo = vm.tabs::nudgeTempo,
                     onShiftDownbeat = vm.tabs::shiftDownbeat,
                     onLoadPlayer = { selectedBase?.let(vm.player::load) },

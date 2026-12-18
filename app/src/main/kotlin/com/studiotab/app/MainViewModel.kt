@@ -349,6 +349,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         ContextCompat.startForegroundService(getApplication(), Intent(getApplication(), TabService::class.java))
     }
 
+    /** Recalcule seulement le tempo (sans refaire la détection des notes). */
+    fun recomputeTempo(base: String, instrument: Instrument) {
+        if (!container.tabs.enqueue(base, instrument, tempoOnly = true)) return
+        ContextCompat.startForegroundService(getApplication(), Intent(getApplication(), TabService::class.java))
+    }
+
     fun cancelTabs() = container.tabs.cancelAll()
 
     // ───────────────────────── Chansons ─────────────────────────

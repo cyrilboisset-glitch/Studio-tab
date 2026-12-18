@@ -15,8 +15,11 @@ Fiche d'un morceau dont les pistes sont prêtes › **Tablatures (basse, guitare
 - **Nettoyage** : notes trop courtes ou trop faibles retirées ; basse monophonique (une note à la fois) ; harmoniques
   parasites (octave, douzième) supprimées. Trois réglages de sensibilité (« Moins de notes », « Équilibré », « Plus de notes »),
   qui ne refont pas le calcul du modèle.
-- **Tempo** estimé une fois par morceau, sur la batterie séparée (mesure en 4/4, tempo constant). Réglable : ÷2, ×2, ±0,5,
-  et décalage du « 1 » d'un temps si les barres de mesure tombent au mauvais endroit.
+- **Tempo** estimé une fois par morceau, sur la batterie séparée (mesure en 4/4, tempo constant), ramené entre 72 et 150 BPM
+  (l'estimation se trompait d'un facteur 2 sur « Hysteria » : 186 au lieu de 93). Réglable : saisie directe, ÷2, ×2, ±0,5,
+  recalcul, et décalage du « 1 » d'un temps si les barres de mesure tombent au mauvais endroit.
+- **Octave** : boutons « Plus grave / Plus aiguë » (±1 octave), car le modèle hésite d'une octave sur une basse saturée.
+  Les notes isolées à une octave de leurs voisines (harmoniques) sont ramenées automatiquement.
 - **Placement sur le manche** par programmation dynamique (Viterbi) : minimise les déplacements de la main, évite les
   écarts excessifs dans un accord, privilégie les positions basses. Accords pour la guitare. Accordages : basse standard,
   drop D, demi-ton plus bas, 5 cordes ; guitare standard, drop D, demi-ton plus bas, ton plus bas, DADGAD.
