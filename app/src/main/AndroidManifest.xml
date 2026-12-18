@@ -9,7 +9,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- Volontairement AUCUNE permission INTERNET : l'appli est 100 % hors ligne. -->
+    <!-- Internet : utilisé UNIQUEMENT par le bouton « Mise à jour » (Réglages), jamais pour les fichiers audio. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Installer la nouvelle version de l'appli par-dessus l'ancienne. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:name=".StudioTabApp"
@@ -52,6 +55,10 @@
 
         <receiver
             android:name=".separation.SeparationCancelReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".update.UpdateInstallReceiver"
             android:exported="false" />
     </application>
 </manifest>

@@ -18,6 +18,8 @@ import com.studiotab.app.data.settings.AppSettings
 import com.studiotab.app.data.settings.SeparationRun
 import com.studiotab.app.separation.SeparationManager
 import com.studiotab.app.separation.SeparationService
+import com.studiotab.app.update.UpdateInfo
+import com.studiotab.app.update.UpdateState
 import com.studiotab.app.data.storage.SafFolder
 import com.studiotab.app.domain.AlreadyExistsException
 import com.studiotab.app.domain.ConflictMode
@@ -65,6 +67,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val separationFailures: StateFlow<Map<String, String>> = container.separation.failures
     val runs: StateFlow<Map<String, SeparationRun>> = container.settings.runs
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    val updateState: StateFlow<UpdateState> = container.updater.state
+    fun checkUpdate() = container.updater.check()
+    fun installUpdate(info: UpdateInfo) = container.updater.downloadAndInstall(info)
+    fun cancelUpdate() = container.updater.cancel()
+    fun dismissUpdate() = container.updater.dismiss()
 
     private val _scanning = MutableStateFlow(false)
     val scanning: StateFlow<Boolean> = _scanning

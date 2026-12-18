@@ -66,7 +66,13 @@ android {
         targetSdk = 36
         // Le numéro de build GitHub fait monter la version : chaque APK s'installe par-dessus le précédent.
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "0.2.0-phase2"
+        versionName = "0.2.1-phase2"
+
+        // Où l'appli cherche sa mise à jour : la release que GitHub Actions republie à chaque envoi sur la branche.
+        val repo = System.getenv("GITHUB_REPOSITORY") ?: "cyrilboisset-glitch/Studio-tab"
+        val branch = System.getenv("GITHUB_REF_NAME") ?: "claude/relaxed-bohr-htwesk"
+        buildConfigField("String", "UPDATE_REPO", "\"$repo\"")
+        buildConfigField("String", "UPDATE_TAG", "\"apk-${branch.replace('/', '-')}\"")
 
         // Le 14T est en arm64 : on n'embarque qu'une version d'ONNX Runtime (APK plus léger).
         ndk { abiFilters += "arm64-v8a" }
@@ -105,6 +111,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     sourceSets["main"].java.srcDir("src/main/kotlin")

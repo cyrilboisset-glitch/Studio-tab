@@ -46,6 +46,7 @@ fun AppRoot(vm: MainViewModel) {
     val sepQueue by vm.separationQueue.collectAsState()
     val sepFailures by vm.separationFailures.collectAsState()
     val runs by vm.runs.collectAsState()
+    val updateState by vm.updateState.collectAsState()
 
     val snackbar = remember { SnackbarHostState() }
     var screen by rememberSaveable { mutableStateOf(LIBRARY) }
@@ -141,6 +142,11 @@ fun AppRoot(vm: MainViewModel) {
                 onNotificationsChange = vm::setNotifications,
                 onThreads = vm::setSeparationThreads,
                 onRefresh = vm::requestRefresh,
+                updateState = updateState,
+                onCheckUpdate = vm::checkUpdate,
+                onInstallUpdate = vm::installUpdate,
+                onCancelUpdate = vm::cancelUpdate,
+                onDismissUpdate = vm::dismissUpdate,
             )
             else -> LibraryScreen(
                 songs = songs,

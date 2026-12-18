@@ -12,6 +12,7 @@ import com.studiotab.app.data.settings.SettingsRepository
 import com.studiotab.app.data.storage.Saf
 import com.studiotab.app.data.storage.StorageRepository
 import com.studiotab.app.separation.SeparationManager
+import com.studiotab.app.update.Updater
 import com.studiotab.app.work.Notifier
 import com.studiotab.app.work.Watchers
 
@@ -29,6 +30,7 @@ class AppContainer(context: Context) {
     val importer = Importer(context, metadata)
     val notifier = Notifier(context, settings)
     val separation = SeparationManager(context, settings, storage, saf, library, songDao, notifier)
+    val updater = Updater(context)
 
     /** Vrai quand l'appli est à l'écran : on n'envoie alors pas de notification. */
     @Volatile
@@ -44,6 +46,7 @@ class StudioTabApp : Application() {
         container = AppContainer(this)
         container.notifier.createChannels()
         container.importer.purgeStaging()
+        container.updater.purge()
         Watchers.schedule(this)
     }
 }

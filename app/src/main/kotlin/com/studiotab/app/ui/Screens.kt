@@ -1,6 +1,8 @@
 package com.studiotab.app.ui
 
+import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -49,12 +51,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.studiotab.app.data.inbox.InboxItem
 import com.studiotab.app.data.settings.AppSettings
 import com.studiotab.app.data.settings.SeparationRun
+import com.studiotab.app.BuildConfig
 import com.studiotab.app.separation.SeparationManager
+import com.studiotab.app.update.UpdateInfo
+import com.studiotab.app.update.UpdateState
 import com.studiotab.app.work.formatDuration
 import java.util.Locale
 import com.studiotab.app.domain.FolderKind
@@ -83,7 +89,7 @@ fun SetupScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                "Tout se passe sur votre téléphone : aucune donnée audio n'en sort, et l'appli n'a pas accès à Internet.",
+                "Tout se passe sur votre téléphone : aucune donnée audio n'en sort. Internet ne sert qu'au bouton « Mise à jour » des Réglages.",
                 style = MaterialTheme.typography.bodyMedium,
             )
             SetupCards(settings, rootOk, onPickRoot, onChooseInboxFolders, onAudioPermissionResult, onNotificationsChange)
@@ -437,6 +443,11 @@ fun SettingsScreen(
     onNotificationsChange: (Boolean) -> Unit,
     onThreads: (Int) -> Unit,
     onRefresh: () -> Unit,
+    updateState: UpdateState,
+    onCheckUpdate: () -> Unit,
+    onInstallUpdate: (UpdateInfo) -> Unit,
+    onCancelUpdate: () -> Unit,
+    onDismissUpdate: () -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -453,6 +464,7 @@ fun SettingsScreen(
             Modifier.padding(padding).padding(16.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            UpdateCard(updateState, onCheckUpdate, onInstallUpdate, onCancelUpdate, onDismissUpdate)
             SetupCards(settings, rootOk, onPickRoot, onChooseInboxFolders, onAudioPermissionResult, onNotificationsChange)
             ElevatedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -477,7 +489,7 @@ fun SettingsScreen(
             BackgroundHelpCard()
             OutlinedButton(onClick = onRefresh, modifier = Modifier.fillMaxWidth()) { Text("Rechercher maintenant") }
             Text(
-                "$songCount morceau(x) dans la bibliothèque. Studio Tab n'a aucune permission Internet : " +
+                "$songCount morceau(x) dans la bibliothèque. Internet ne sert qu'au bouton « Mise à jour » : " +
                     "vos fichiers audio restent sur ce téléphone.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -486,3 +498,93 @@ fun SettingsScreen(
     }
 }
 
+
+// ───────────────────────── Mise à jour de l'appli ─────────────────────────
+
+@Composable
+private fun UpdateCard(
+    state: UpdateState,
+    onCheck: () -> Unit,
+    onInstall: (UpdateInfo) -> Unit,
+    onCancel: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    ElevatedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Mise à jour de Studio Tab", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Version installée : ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE}).",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            when (state) {
+                UpdateState.Idle -> {
+                    Button(onClick = onCheck, modifier = Modifier.fillMaxWidth()) { Text("Mise à jour") }
+                    Text(
+                        "Cherche la dernière version sur GitHub. Seul ce bouton utilise Internet ; aucune donnée n'est envoyée.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                UpdateState.Checking -> {
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    Text("Recherche de la dernière version…", style = MaterialTheme.typography.bodyMedium)
+                }
+                is UpdateState.UpToDate -> {
+                    Text("Vous avez déjà la dernière version.", style = MaterialTheme.typography.bodyMedium)
+                    OutlinedButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text("OK") }
+                }
+                is UpdateState.Available -> {
+                    val mo = state.info.sizeBytes / 1_000_000
+                    Text(
+                        "Nouvelle version disponible (build ${state.info.build}, $mo Mo). Utilisez le Wi-Fi si possible " +
+                            "et restez dans l'appli pendant le téléchargement.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Button(
+                        onClick = {
+                            if (!context.packageManager.canRequestPackageInstalls()) {
+                                // Android demande d'autoriser Studio Tab à installer des applis : une seule fois.
+                                context.startActivity(
+                                    Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")),
+                                )
+                            } else {
+                                onInstall(state.info)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            if (context.packageManager.canRequestPackageInstalls()) "Télécharger et installer"
+                            else "Autoriser l'installation, puis revenir ici",
+                        )
+                    }
+                    OutlinedButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text("Plus tard") }
+                }
+                is UpdateState.Downloading -> {
+                    LinearProgressIndicator(progress = { state.fraction }, modifier = Modifier.fillMaxWidth())
+                    Text(
+                        "Téléchargement… ${(state.fraction * 100).toInt()} %",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Annuler") }
+                }
+                UpdateState.Installing -> {
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    Text(
+                        "Installation… Android va demander de confirmer. L'appli redémarrera ensuite.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                is UpdateState.Failed -> {
+                    Text(
+                        "Échec : ${state.message}.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    Button(onClick = onCheck, modifier = Modifier.fillMaxWidth()) { Text("Réessayer") }
+                }
+            }
+        }
+    }
+}

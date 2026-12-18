@@ -6,6 +6,17 @@ génère des tablatures et règle un NUX Mighty Plug Pro. Cible : Xiaomi 14T, An
 **État : phase 2 sur 6 — séparation des pistes.** Les phases suivantes (lecteur multipiste, tablatures, Bluetooth,
 analyse du son) ne sont pas encore codées.
 
+## Mise à jour depuis l'appli
+
+**Réglages › Mise à jour** : l'appli interroge GitHub (dernière release de la branche), compare le numéro de build avec
+celui installé, puis, si une version plus récente existe, la télécharge et lance l'installation par-dessus l'ancienne
+(Android demande une confirmation). Au tout premier usage, Android demande d'autoriser Studio Tab à installer des applis.
+
+- C'est **le seul usage d'Internet** de l'appli : jamais d'audio, et rien n'est envoyé hors la requête de lecture.
+  La permission Internet est donc présente dans l'APK depuis la version 0.2.1.
+- Le dépôt GitHub doit rester **public** (sinon l'appli ne peut pas lire la release sans identifiant).
+- Cette fonction n'existe qu'à partir de la 0.2.1 : la mise à jour *vers* la 0.2.1 se fait encore à la main.
+
 ## Phase 2 : séparation des pistes
 
 - Bouton **« Séparer les pistes »** sur la fiche d'un morceau. Résultat dans `2 Pistes/Artiste - Titre/` :
@@ -43,7 +54,7 @@ analyse du son) ne sont pas encore codées.
   interdits (`/ \ : * ? " < > |`) sont retirés, les accents sont conservés.
 - **Bibliothèque** : pochette, titre, artiste, état (Non traitée / Pistes prêtes / Tablatures prêtes).
   Chaque fiche a les boutons **Source**, **Pistes**, **Tablatures** qui ouvrent le dossier, et un bouton **Renommer**.
-- **Aucune permission Internet** dans l'APK : rien ne peut sortir du téléphone.
+- **Internet uniquement pour le bouton « Mise à jour »** : aucun fichier audio ne quitte le téléphone.
 
 ## Organisation du code
 
