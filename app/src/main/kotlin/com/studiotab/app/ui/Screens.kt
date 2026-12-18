@@ -265,6 +265,23 @@ fun SongScreen(
             }
 
             SeparationCard(song, separation, onAsk = { confirmSeparate = true }, onCancel = onCancelSeparation)
+            if (confirmSeparate) {
+                AlertDialog(
+                    onDismissRequest = { confirmSeparate = false },
+                    title = { Text("Séparer les pistes ?") },
+                    text = {
+                        Text(
+                            "Le calcul se fait sur le téléphone et peut durer plusieurs minutes (plus que la durée du morceau). " +
+                                "Il continue en arrière-plan avec une notification, et chauffe un peu le téléphone. " +
+                                "Les 6 pistes seront enregistrées dans « 2 Pistes »."
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { confirmSeparate = false; onSeparate() }) { Text("Séparer") }
+                    },
+                    dismissButton = { TextButton(onClick = { confirmSeparate = false }) { Text("Annuler") } },
+                )
+            }
             OutlinedButton(
                 onClick = onRename,
                 enabled = !separation.active,
