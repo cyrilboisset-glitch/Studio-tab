@@ -36,6 +36,8 @@ data class AppSettings(
     /** Dernier Plug Pro connecté, pour se reconnecter en un geste. */
     val plugProAddress: String? = null,
     val plugProName: String? = null,
+    /** Place maximale (Mo) pour les pistes préparées du lecteur ; les moins récentes sont supprimées au-delà. */
+    val preparedLimitMb: Int = 4000,
 )
 
 /** Résultat d'une séparation terminée, pour juger des performances. */
@@ -62,6 +64,7 @@ class SettingsRepository(private val context: Context) {
         val PLUG_ADDRESS = stringPreferencesKey("plugpro_address")
         val PLUG_NAME = stringPreferencesKey("plugpro_name")
         val SIM_PRESET = stringPreferencesKey("sim_preset")
+        val PREPARED_LIMIT = intPreferencesKey("prepared_limit_mb")
         val SIM_INPUT_GAIN = intPreferencesKey("sim_input_gain")
         const val RUN_PREFIX = "run_"
         const val MIX_PREFIX = "mix_"
@@ -80,6 +83,7 @@ class SettingsRepository(private val context: Context) {
             plugProSlot = (p[Keys.PLUG_SLOT] ?: 6).coerceIn(0, 6),
             plugProAddress = p[Keys.PLUG_ADDRESS],
             plugProName = p[Keys.PLUG_NAME],
+            preparedLimitMb = (p[Keys.PREPARED_LIMIT] ?: 4000).coerceIn(500, 64000),
         )
     }
 
@@ -129,6 +133,8 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun setSeparationThreads(value: Int) = context.dataStore.edit { it[Keys.THREADS] = value.coerceIn(1, 8) }
+
+    suspend fun setPreparedLimitMb(mb: Int) = context.dataStore.edit { it[Keys.PREPARED_LIMIT] = mb.coerceIn(500, 64000) }
 
     suspend fun setPlugProSlot(slot: Int) = context.dataStore.edit { it[Keys.PLUG_SLOT] = slot.coerceIn(0, 6) }
 

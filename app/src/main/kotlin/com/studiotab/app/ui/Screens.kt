@@ -116,6 +116,7 @@ fun LibraryScreen(
     scanning: Boolean,
     inboxCount: Int,
     separationLabel: (String) -> String?,
+    preparationLabel: (String) -> String?,
     snackbar: SnackbarHostState,
     onSong: (Song) -> Unit,
     onInbox: () -> Unit,
@@ -184,7 +185,7 @@ fun LibraryScreen(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(songs, key = { it.baseName }) { song -> SongRow(song, separationLabel(song.baseName)) { onSong(song) } }
+                    items(songs, key = { it.baseName }) { song -> SongRow(song, separationLabel(song.baseName), preparationLabel(song.baseName)) { onSong(song) } }
                 }
             }
         }
@@ -193,7 +194,7 @@ fun LibraryScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SongRow(song: Song, separationLabel: String?, onClick: () -> Unit) {
+private fun SongRow(song: Song, separationLabel: String?, preparationLabel: String?, onClick: () -> Unit) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Cover(song.coverPath, Modifier.size(64.dp))
@@ -205,6 +206,7 @@ private fun SongRow(song: Song, separationLabel: String?, onClick: () -> Unit) {
                     val ready = song.hasStems || song.hasTabs
                     song.statusLabels.forEach { StatusPill(it, highlighted = ready) }
                     if (separationLabel != null) StatusPill(separationLabel, highlighted = true)
+                    if (preparationLabel != null) StatusPill(preparationLabel, highlighted = true)
                 }
             }
         }
@@ -226,6 +228,9 @@ fun SongScreen(
     onCancelSeparation: () -> Unit,
     onOpenPlayer: () -> Unit,
     onOpenAnalysis: () -> Unit,
+    preparation: PreparationUi,
+    onPrepare: () -> Unit,
+    onCancelPreparation: () -> Unit,
 ) {
     var confirmSeparate by remember { mutableStateOf(false) }
     Scaffold(
@@ -271,6 +276,7 @@ fun SongScreen(
 
             if (song.hasStems && !separation.active) {
                 Button(onClick = onOpenPlayer, modifier = Modifier.fillMaxWidth()) { Text("Ouvrir le lecteur (backing track)") }
+                PreparationCard(preparation, onPrepare, onCancelPreparation)
                 OutlinedButton(onClick = onOpenAnalysis, modifier = Modifier.fillMaxWidth()) {
                     Text("Analyser le son (guitare / basse)")
                 }
@@ -470,6 +476,9 @@ fun SettingsScreen(
     onAudioPermissionResult: () -> Unit,
     onNotificationsChange: (Boolean) -> Unit,
     onThreads: (Int) -> Unit,
+    preparedUsedMb: Long,
+    onPreparedLimit: (Int) -> Unit,
+    onClearPrepared: () -> Unit,
     onRefresh: () -> Unit,
     updateState: UpdateState,
     onCheckUpdate: () -> Unit,
@@ -512,6 +521,24 @@ fun SettingsScreen(
                             )
                         }
                     }
+                }
+            }
+            ElevatedCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Pistes préparées pour le lecteur", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Chaque morceau préparé occupe environ 40 Mo par minute de musique. Au-delà de la limite, les morceaux " +
+                            "utilisés le moins récemment sont supprimés ; ils sont refaits en arrière-plan quand on en a besoin.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text("Occupé : ${"%.1f".format(java.util.Locale.FRANCE, preparedUsedMb / 1000.0)} Go sur ${"%.0f".format(java.util.Locale.FRANCE, settings.preparedLimitMb / 1000.0)} Go maximum")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(2000, 4000, 8000, 16000).forEach { mb ->
+                            FilterChip(selected = settings.preparedLimitMb == mb, onClick = { onPreparedLimit(mb) }, label = { Text("${mb / 1000} Go") })
+                        }
+                    }
+                    OutlinedButton(onClick = onClearPrepared, modifier = Modifier.fillMaxWidth()) { Text("Supprimer les pistes préparées") }
                 }
             }
             BackgroundHelpCard()
@@ -611,6 +638,53 @@ private fun UpdateCard(
                         color = MaterialTheme.colorScheme.error,
                     )
                     Button(onClick = onCheck, modifier = Modifier.fillMaxWidth()) { Text("Réessayer") }
+                }
+            }
+        }
+    }
+}
+
+
+/** État de la préparation des pistes d'un morceau pour le lecteur (décodage gardé sur le téléphone). */
+data class PreparationUi(
+    val ready: Boolean = false,
+    /** Avancement 0..1 si la préparation de ce morceau est en cours. */
+    val running: Float? = null,
+    val queuePosition: Int? = null,
+    val error: String? = null,
+)
+
+@Composable
+private fun PreparationCard(p: PreparationUi, onPrepare: () -> Unit, onCancel: () -> Unit) {
+    ElevatedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Préparation pour le lecteur", style = MaterialTheme.typography.titleSmall)
+            when {
+                p.running != null -> {
+                    Text("Préparation en cours : ${(p.running * 100).toInt()} %")
+                    LinearProgressIndicator(progress = { p.running }, modifier = Modifier.fillMaxWidth())
+                    Text(
+                        "Elle continue en arrière-plan : vous pouvez quitter cet écran et utiliser d'autres morceaux.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Annuler") }
+                }
+                p.queuePosition != null -> {
+                    Text("En attente (n° ${p.queuePosition}) : elle démarrera toute seule.")
+                    OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Annuler") }
+                }
+                p.ready -> Text(
+                    "Pistes prêtes : le lecteur s'ouvre tout de suite sur ce morceau, sans attente.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                else -> {
+                    p.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                    Text(
+                        "Les 6 pistes ne sont pas encore décodées pour le lecteur. Préparez-les maintenant en arrière-plan : " +
+                            "elles sont gardées sur le téléphone, et le lecteur s'ouvrira ensuite instantanément.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    OutlinedButton(onClick = onPrepare, modifier = Modifier.fillMaxWidth()) { Text("Préparer maintenant") }
                 }
             }
         }

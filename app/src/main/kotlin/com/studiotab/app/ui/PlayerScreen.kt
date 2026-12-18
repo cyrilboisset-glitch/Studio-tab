@@ -90,10 +90,11 @@ fun PlayerScreen(state: PlayerState, snackbar: SnackbarHostState, actions: Playe
         ) {
             when (state.phase) {
                 PlayerPhase.IDLE, PlayerPhase.PREPARING -> {
-                    Text("Préparation des pistes…", style = MaterialTheme.typography.titleMedium)
+                    Text(state.waitNote ?: "Préparation des pistes…", style = MaterialTheme.typography.titleMedium)
                     LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.fillMaxWidth())
                     Text(
-                        "Les 6 pistes sont décodées une seule fois pour ce morceau ; les ouvertures suivantes sont immédiates.",
+                        "Les 6 pistes sont décodées une seule fois et gardées sur le téléphone : les ouvertures suivantes sont immédiates. " +
+                            "La préparation continue en arrière-plan : vous pouvez revenir en arrière et utiliser d'autres morceaux.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

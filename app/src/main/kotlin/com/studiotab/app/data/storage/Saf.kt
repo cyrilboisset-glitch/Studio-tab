@@ -11,14 +11,20 @@ data class SafFolder(val tree: Uri, val docId: String) {
     val childrenUri: Uri get() = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId)
 }
 
+/** Ce qui identifie la version d'un fichier (utilisé pour savoir si une préparation est encore valable). */
+interface StemVersion {
+    val size: Long
+    val modified: Long
+}
+
 data class SafEntry(
     val docId: String,
     val name: String,
     val mime: String,
-    val size: Long,
-    val modified: Long,
+    override val size: Long,
+    override val modified: Long,
     val tree: Uri,
-) {
+) : StemVersion {
     val isDir: Boolean get() = mime == DocumentsContract.Document.MIME_TYPE_DIR
     val uri: Uri get() = DocumentsContract.buildDocumentUriUsingTree(tree, docId)
     val asFolder: SafFolder get() = SafFolder(tree, docId)

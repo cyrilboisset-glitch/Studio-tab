@@ -66,6 +66,15 @@
             android:foregroundServiceType="mediaProcessing" />
 
         <service
+            android:name=".player.PreparationService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProcessing" />
+
+        <receiver
+            android:name=".player.PreparationCancelReceiver"
+            android:exported="false" />
+
+        <service
             android:name=".player.PlayerService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />

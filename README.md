@@ -14,6 +14,23 @@ Bluetooth (phase 5, ci-dessous) ; (2) plus tard, simuler amplis et effets dans l
 Phase 6 : analyser le son d'une piste pour proposer un preset au Plug Pro ; boucle de correction par USB-C (6b) ;
 simulateur d'amplis et d'effets dans l'appli : voir les sections ci-dessous.
 
+## Pistes préparées, en arrière-plan (version 0.8.0)
+
+Avant d'ouvrir le lecteur ou l'analyse, les 6 pistes d'un morceau doivent être décodées (environ 40 Mo par minute de
+musique). Ce travail est maintenant **gardé** et fait **en arrière-plan** :
+
+- **Gardé :** les pistes préparées sont conservées dans le stockage privé de l'appli (plusieurs morceaux à la fois,
+  plus un seul). Rouvrir un morceau déjà préparé est instantané.
+- **Séparation = préparation :** à la fin d'une séparation, le morceau est déjà prêt pour le lecteur.
+- **Arrière-plan :** « Préparer maintenant » (fiche du morceau) met le travail en file d'attente, traité par un service
+  au premier plan avec notification et bouton Annuler. On peut quitter l'écran et utiliser d'autres morceaux. Un seul
+  morceau est préparé à la fois, les autres attendent leur tour. Le lecteur et l'analyse attendent la fin de la
+  préparation si elle est déjà lancée, sans la refaire.
+- **Bibliothèque :** une pastille indique « Prête pour le lecteur », « Préparation 42 % » ou « Préparation en attente ».
+- **Place :** Réglages › « Pistes préparées pour le lecteur » (limite 2, 4, 8 ou 16 Go, bouton pour tout supprimer).
+  Au-delà de la limite, les morceaux utilisés le moins récemment sont supprimés, jamais celui qui est ouvert.
+- **Si les pistes M4A changent** (nouvelle séparation du même morceau), la préparation est automatiquement refaite.
+
 ## Simulateur d'ampli et boucle de correction (version 0.7.0)
 
 **Simulateur** (écran « Simulateur » de la bibliothèque) : l'entrée audio (interface USB, Plug Pro en mode USB « Dry Out »,

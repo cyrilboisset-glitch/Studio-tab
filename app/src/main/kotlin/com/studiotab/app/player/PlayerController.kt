@@ -51,6 +51,8 @@ data class PlayerState(
     val artist: String = "",
     val phase: PlayerPhase = PlayerPhase.IDLE,
     val progress: Float = 0f,
+    /** Tant que le morceau attend son tour de préparation : « En attente (n° 2) ». */
+    val waitNote: String? = null,
     val message: String? = null,
     val playing: Boolean = false,
     val positionMs: Long = 0,
@@ -73,13 +75,13 @@ class PlayerController(
     private val storage: StorageRepository,
     private val saf: Saf,
     private val songs: SongDao,
+    private val preparation: PreparationManager,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val _state = MutableStateFlow(PlayerState())
     val state: StateFlow<PlayerState> = _state
 
     private val names = Naming.STEM_NAMES
-    private val decoder = AudioDecoder(context)
 
     private var loadJob: Job? = null
     private var ticker: Job? = null
@@ -123,33 +125,11 @@ class PlayerController(
         val entity = songs.get(base)
         _state.update { it.copy(title = entity?.title ?: base, artist = entity?.artist.orEmpty()) }
 
-        val layout = storage.layout() ?: throw IOException("Le dossier « Backing Tracks » n'est pas accessible.")
-        val dir = saf.findChild(layout.stems, base)?.takeIf { it.isDir }
-            ?: throw IOException("Pas de pistes séparées pour ce morceau.")
-        val entries = saf.list(dir.asFolder).filter { !it.isDir }
-        val stems = names.map { n ->
-            entries.firstOrNull { Naming.stem(it.name).equals(n, ignoreCase = true) } ?: throw IOException("Piste manquante : $n")
-        }
-
-        // Décodage une seule fois : les fichiers de travail restent en cache tant que les pistes ne changent pas.
-        val cacheDir = File(context.cacheDir, "player/${base.hashCode().toUInt()}").apply { mkdirs() }
-        File(context.cacheDir, "player").listFiles()?.filter { it.isDirectory && it != cacheDir }?.forEach { it.deleteRecursively() }
-        val wanted = stems.mapIndexed { i, e -> File(cacheDir, "${names[i]}_${e.size}_${e.modified}.pcm") }
-        cacheDir.listFiles()?.filter { it !in wanted }?.forEach { it.delete() }
-
-        for (i in stems.indices) {
-            val target = wanted[i]
-            if (target.exists() && target.length() > 0) {
-                _state.update { it.copy(progress = (i + 1f) / stems.size) }
-                continue
-            }
-            val part = File(cacheDir, target.name + ".part")
-            val result = decoder.decode(
-                stems[i].uri, part, { f -> _state.update { it.copy(progress = (i + f) / stems.size) } }, { false },
-                preferFloat = false, pcm16 = true,
-            )
-            if (result.peak < 1e-6f) Log.w(TAG, "Piste muette : ${names[i]}")
-            if (!part.renameTo(target)) throw IOException("Écriture impossible dans le cache : ${names[i]}")
+        // Les pistes sont décodées une fois pour toutes par le service de préparation (en arrière-plan, gardées sur le
+        // téléphone). Si elles sont déjà prêtes, on ouvre tout de suite ; sinon on attend, sans bloquer le reste de l'appli :
+        // quitter l'écran n'interrompt pas la préparation.
+        val wanted = preparation.awaitReady(base) { fraction, note ->
+            _state.update { it.copy(progress = fraction, waitNote = note) }
         }
 
         val opened = wanted.map { Pcm16File(it) }
@@ -172,7 +152,7 @@ class PlayerController(
 
         _state.update {
             it.copy(
-                phase = PlayerPhase.READY, progress = 1f, durationMs = ms(pc.totalFrames), speed = pc.speed,
+                phase = PlayerPhase.READY, progress = 1f, waitNote = null, durationMs = ms(pc.totalFrames), speed = pc.speed,
                 tracks = trackStates(), positionMs = 0,
             )
         }
@@ -183,7 +163,7 @@ class PlayerController(
         return names.mapIndexed { i, n -> TrackUi(n, m.volume(i), m.isMuted(i), m.isSolo(i)) }
     }
 
-    /** Libère tout (lecture arrêtée, fichiers fermés). Le cache de décodage reste pour la prochaine ouverture. */
+    /** Libère tout (lecture arrêtée, fichiers fermés). Les pistes préparées restent sur le téléphone ; une préparation en cours continue. */
     fun unload() {
         loadJob?.cancel()
         exportJob?.cancel()

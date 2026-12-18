@@ -65,6 +65,37 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val separationStatus: StateFlow<SeparationManager.Status> = container.separation.status
     val separationQueue: StateFlow<List<String>> = container.separation.queued
     val separationFailures: StateFlow<Map<String, String>> = container.separation.failures
+
+    // Préparation des pistes pour le lecteur (décodage gardé sur le téléphone, fait en arrière-plan).
+    val preparationStatus: StateFlow<com.studiotab.app.player.PreparationManager.Status> = container.preparation.status
+    val preparationQueue: StateFlow<List<String>> = container.preparation.queued
+    val preparationFailures: StateFlow<Map<String, String>> = container.preparation.failures
+    val preparedReady: StateFlow<Set<String>> = container.preparation.ready
+    private val _preparedUsedMb = MutableStateFlow(0L)
+    val preparedUsedMb: StateFlow<Long> = _preparedUsedMb
+
+    fun prepare(base: String) = container.preparation.request(base)
+    fun cancelPreparation(base: String) = container.preparation.cancel(base)
+
+    fun refreshPreparedUsage() {
+        viewModelScope.launch(Dispatchers.IO) { _preparedUsedMb.value = container.preparation.usedBytes() / 1_000_000 }
+    }
+
+    fun setPreparedLimit(mb: Int) {
+        viewModelScope.launch(Dispatchers.IO) {
+            container.settings.setPreparedLimitMb(mb)
+            container.preparedStore.evict(mb * 1_000_000L, container.preparation.protectedBases())
+            container.preparation.refreshReady()
+            _preparedUsedMb.value = container.preparation.usedBytes() / 1_000_000
+        }
+    }
+
+    fun clearPrepared() {
+        viewModelScope.launch(Dispatchers.IO) {
+            container.preparation.clearAll()
+            _preparedUsedMb.value = container.preparation.usedBytes() / 1_000_000
+        }
+    }
     val runs: StateFlow<Map<String, SeparationRun>> = container.settings.runs
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 

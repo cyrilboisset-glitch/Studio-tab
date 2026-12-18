@@ -30,6 +30,9 @@ class Notifier(
             NotificationChannel(CHANNEL_SEPARATION, "Séparation des pistes", NotificationManager.IMPORTANCE_LOW),
         )
         manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_PREPARATION, "Préparation des pistes", NotificationManager.IMPORTANCE_LOW),
+        )
+        manager.createNotificationChannel(
             NotificationChannel(CHANNEL_RESULT, "Séparation terminée", NotificationManager.IMPORTANCE_DEFAULT),
         )
         manager.createNotificationChannel(
@@ -60,6 +63,25 @@ class Notifier(
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(openApp(4))
+            .addAction(0, "Annuler", cancel)
+            .build()
+    }
+
+    /** Notification du service de préparation des pistes pour le lecteur. */
+    fun preparationProgress(title: String, text: String, percent: Int, indeterminate: Boolean): Notification {
+        val cancel = PendingIntent.getBroadcast(
+            context, 5,
+            Intent(context, com.studiotab.app.player.PreparationCancelReceiver::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        return NotificationCompat.Builder(context, CHANNEL_PREPARATION)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("Préparation des pistes : $title")
+            .setContentText(text)
+            .setProgress(100, percent, indeterminate)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(openApp(6))
             .addAction(0, "Annuler", cancel)
             .build()
     }
@@ -134,6 +156,7 @@ class Notifier(
     private companion object {
         const val CHANNEL = "detection"
         const val CHANNEL_SEPARATION = "separation"
+        const val CHANNEL_PREPARATION = "preparation"
         const val CHANNEL_RESULT = "separation_result"
         const val ID_SOURCES = 1001
         const val ID_INBOX = 1002

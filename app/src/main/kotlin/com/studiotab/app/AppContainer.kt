@@ -16,6 +16,8 @@ import com.studiotab.app.data.settings.SettingsRepository
 import com.studiotab.app.data.storage.Saf
 import com.studiotab.app.data.storage.StorageRepository
 import com.studiotab.app.player.PlayerController
+import com.studiotab.app.player.PreparationManager
+import com.studiotab.app.player.PreparedStore
 import com.studiotab.app.plugpro.PlugProController
 import com.studiotab.app.plugpro.PlugProLink
 import com.studiotab.app.separation.SeparationManager
@@ -36,14 +38,21 @@ class AppContainer(context: Context) {
     val inbox = InboxRepository(context, settings, db.inboxDao())
     val importer = Importer(context, metadata)
     val notifier = Notifier(context, settings)
-    val separation = SeparationManager(context, settings, storage, saf, library, songDao, notifier)
+    val preparedStore = PreparedStore(java.io.File(context.filesDir, "prepared"))
+    val preparation = PreparationManager(context, settings, storage, saf, preparedStore)
+    val separation = SeparationManager(context, settings, storage, saf, library, songDao, notifier, preparation)
     val updater = Updater(context)
-    val player = PlayerController(context, settings, storage, saf, songDao)
+    val player = PlayerController(context, settings, storage, saf, songDao, preparation)
     val plugPro = PlugProController(PlugProLink(context), settings)
-    val analysis = AnalysisController(context, storage, saf)
+    val analysis = AnalysisController(preparation)
     val liveRig = LiveRig(context)
     val sim = SimController(context, settings, liveRig)
     val correction = CorrectionController(context, analysis, liveRig, sim, plugPro)
+
+    init {
+        // Les pistes du morceau ouvert dans le lecteur ne sont jamais supprimées pour faire de la place.
+        preparation.protectedBases = { setOfNotNull(player.state.value.base) }
+    }
 
     /** Vrai quand l'appli est à l'écran : on n'envoie alors pas de notification. */
     @Volatile
@@ -61,6 +70,8 @@ class StudioTabApp : Application() {
         container.importer.purgeStaging()
         container.updater.purge()
         removeTabsLeftovers()
+        // Ancien cache du lecteur (un seul morceau, vidable par le système) : remplacé par les pistes préparées.
+        java.io.File(cacheDir, "player").deleteRecursively()
         Watchers.schedule(this)
     }
 }

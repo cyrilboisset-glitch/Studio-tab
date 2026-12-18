@@ -45,6 +45,7 @@ class SeparationManager(
     private val library: LibraryRepository,
     private val songs: SongDao,
     private val notifier: Notifier,
+    private val preparation: com.studiotab.app.player.PreparationManager,
 ) {
     enum class Stage(val label: String) {
         DECODE("Lecture du fichier"),
@@ -209,7 +210,6 @@ class SeparationManager(
                 encoder.encode(pcmFiles[i], m4aFiles[i], onProgress = {
                     report(Stage.ENCODE, 0.88f + 0.08f * (i + it) / pcmFiles.size)
                 }, isCancelled = cancelled)
-                pcmFiles[i].delete()
             }
 
             // 4. Copie dans « 2 Pistes/Artiste - Titre/ ».
@@ -225,6 +225,19 @@ class SeparationManager(
                 out.use { o -> m4aFiles[i].inputStream().use { it.copyTo(o, 256 * 1024) } }
                 report(Stage.SAVE, 0.96f + 0.04f * (i + 1) / m4aFiles.size)
             }
+
+            // 5. Les 6 pistes PCM déjà décodées servent de « pistes préparées » du lecteur : on les garde au lieu de les jeter,
+            // le lecteur s'ouvrira donc tout de suite sur ce morceau. Si ça échoue, il les préparera lui-même plus tard.
+            runCatching {
+                val written = saf.list(folder).filter { !it.isDir }
+                val stems = Naming.STEM_NAMES.map { n -> written.first { Naming.stem(it.name).equals(n, true) } }
+                preparation.store.delete(base)
+                val byName = Htdemucs.FILE_NAMES.mapIndexed { i, n -> n to pcmFiles[i] }.toMap()
+                if (preparation.store.adopt(base, stems, byName)) {
+                    preparation.store.evict(settings.current().preparedLimitMb.toLong() * 1_000_000L, preparation.protectedBases() + base)
+                    preparation.refreshReady()
+                }
+            }.onFailure { Log.w(TAG, "Pistes préparées non conservées : ${it.message}") }
 
             val elapsed = SystemClock.elapsedRealtime() - startedAt
             settings.saveRun(base, SeparationRun(elapsed, decoded.durationMs, chunks, threads, System.currentTimeMillis()))

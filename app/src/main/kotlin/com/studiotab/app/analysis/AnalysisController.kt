@@ -1,10 +1,7 @@
 package com.studiotab.app.analysis
 
-import android.content.Context
 import android.util.Log
-import com.studiotab.app.audio.AudioDecoder
-import com.studiotab.app.data.storage.Saf
-import com.studiotab.app.data.storage.StorageRepository
+import com.studiotab.app.player.PreparationManager
 import com.studiotab.app.domain.Naming
 import com.studiotab.engine.Htdemucs
 import com.studiotab.engine.Pcm16File
@@ -37,82 +34,86 @@ data class AnalysisUi(
     val phase: AnalysisPhase = AnalysisPhase.Idle,
 )
 
-/** Décode une piste séparée (guitare ou basse), la mesure, et prépare le preset proposé. Tout reste sur le téléphone. */
+/**
+ * Mesure une piste séparée (guitare ou basse) et prépare le preset proposé. Tout reste sur le téléphone.
+ * La piste vient des pistes préparées (voir [PreparationManager]) : si elles ne le sont pas encore, la préparation est
+ * lancée en arrière-plan et l'analyse reprend toute seule à sa fin. Chaque morceau garde son propre état :
+ * on peut quitter l'écran, ouvrir un autre morceau, et retrouver son résultat plus tard.
+ */
 class AnalysisController(
-    private val context: Context,
-    private val storage: StorageRepository,
-    private val saf: Saf,
+    private val preparation: PreparationManager,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val _ui = MutableStateFlow(AnalysisUi())
     val ui: StateFlow<AnalysisUi> = _ui
-    private var job: Job? = null
+
+    private val perSong = HashMap<String, AnalysisUi>()
+    private val jobs = HashMap<String, Job>()
+    private var current: String? = null
+
+    /** Met à jour l'état d'un morceau, et l'écran si c'est le morceau affiché. */
+    private fun update(base: String, change: (AnalysisUi) -> AnalysisUi) {
+        val next = synchronized(perSong) { change(perSong[base] ?: AnalysisUi(base = base)).also { perSong[base] = it } }
+        if (current == base) _ui.value = next
+    }
 
     fun open(base: String) {
-        if (_ui.value.base != base) {
-            job?.cancel()
-            _ui.value = AnalysisUi(base = base)
-        }
+        current = base
+        _ui.value = synchronized(perSong) { perSong[base] } ?: AnalysisUi(base = base)
     }
 
     fun setInstrument(instrument: Instrument) {
+        val base = current ?: return
         if (_ui.value.phase is AnalysisPhase.Working) return
-        _ui.update { it.copy(instrument = instrument, phase = AnalysisPhase.Idle) }
+        update(base) { it.copy(instrument = instrument, phase = AnalysisPhase.Idle) }
     }
 
     fun reset() {
-        job?.cancel()
-        _ui.update { it.copy(phase = AnalysisPhase.Idle) }
+        val base = current ?: return
+        jobs.remove(base)?.cancel()
+        update(base) { it.copy(phase = AnalysisPhase.Idle) }
     }
 
     fun analyze() {
-        val base = _ui.value.base ?: return
+        val base = current ?: return
         val instrument = _ui.value.instrument
-        job?.cancel()
-        _ui.update { it.copy(phase = AnalysisPhase.Working("Lecture de la piste…", 0f)) }
-        job = scope.launch {
-            val temp = File(context.cacheDir, "analysis").apply { deleteRecursively(); mkdirs() }
+        jobs.remove(base)?.cancel()
+        update(base) { it.copy(instrument = instrument, phase = AnalysisPhase.Working("Préparation des pistes…", 0f)) }
+        jobs[base] = scope.launch {
             try {
                 val t0 = System.nanoTime()
-                val file = decodeStem(base, instrument, temp)
-                val mono = readMono(file)
+                val stemFile = stemFile(base, instrument)
+                update(base) { it.copy(phase = AnalysisPhase.Working("Lecture de la piste…", 0.3f)) }
+                val mono = readMono(stemFile)
+                if (mono.isEmpty() || mono.all { it == 0f }) {
+                    throw IOException(
+                        "La piste « ${stemName(instrument)} » est muette. Elle date peut-être d'une ancienne version : " +
+                            "supprimez les pistes de ce morceau et séparez-le de nouveau.",
+                    )
+                }
                 val report = ToneAnalyzer.analyze(mono, Htdemucs.SAMPLE_RATE, instrument) { f ->
-                    _ui.update { it.copy(phase = AnalysisPhase.Working("Mesure du son…", 0.3f + 0.7f * f)) }
+                    update(base) { it.copy(phase = AnalysisPhase.Working("Mesure du son…", 0.35f + 0.65f * f)) }
                 }
                 val plan = PresetPlanner.plan(report)
                 val ms = (System.nanoTime() - t0) / 1_000_000
-                _ui.update { it.copy(phase = AnalysisPhase.Done(report, plan, ms)) }
+                update(base) { it.copy(phase = AnalysisPhase.Done(report, plan, ms)) }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Throwable) {
                 Log.e(TAG, "Analyse impossible : $base", e)
-                _ui.update { it.copy(phase = AnalysisPhase.Failed(e.message ?: e.javaClass.simpleName)) }
-            } finally {
-                temp.deleteRecursively()
+                update(base) { it.copy(phase = AnalysisPhase.Failed(e.message ?: e.javaClass.simpleName)) }
             }
         }
     }
 
-    private suspend fun decodeStem(base: String, instrument: Instrument, workDir: File): File {
-        val layout = storage.layout() ?: throw IOException("Le dossier « Backing Tracks » n'est pas accessible.")
-        val dir = saf.findChild(layout.stems, base)?.takeIf { it.isDir }
-            ?: throw IOException("Pas de pistes séparées pour ce morceau : séparez-le d'abord.")
-        val stemName = if (instrument == Instrument.GUITAR) "guitare" else "basse"
-        val entry = saf.list(dir.asFolder).filter { !it.isDir }
-            .firstOrNull { Naming.stem(it.name).equals(stemName, ignoreCase = true) }
-            ?: throw IOException("Piste manquante : $stemName")
-        val out = File(workDir, "$stemName.pcm")
-        val result = AudioDecoder(context).decode(
-            entry.uri, out, { f -> _ui.update { it.copy(phase = AnalysisPhase.Working("Lecture de la piste…", 0.3f * f)) } },
-            { false }, preferFloat = false, pcm16 = true,
-        )
-        if (result.peak < 1e-4f) {
-            throw IOException(
-                "La piste « $stemName » est muette. Elle date peut-être d'une ancienne version : " +
-                    "supprimez les pistes de ce morceau et séparez-le de nouveau.",
-            )
+    private fun stemName(instrument: Instrument) = if (instrument == Instrument.GUITAR) "guitare" else "basse"
+
+    /** Le fichier PCM préparé de la piste : la préparation est lancée et attendue si besoin. */
+    private suspend fun stemFile(base: String, instrument: Instrument): File {
+        val files = preparation.awaitReady(base) { fraction, note ->
+            update(base) { it.copy(phase = AnalysisPhase.Working(note ?: "Préparation des pistes…", 0.3f * fraction)) }
         }
-        return out
+        return files[Naming.STEM_NAMES.indexOf(stemName(instrument))]
     }
 
     /** Mélange les deux canaux en un seul, en flottants. */

@@ -26,6 +26,7 @@ import com.studiotab.app.plugpro.PlugProLink
 import com.studiotab.app.data.Permissions
 import com.studiotab.app.data.storage.StorageRepository
 import com.studiotab.app.domain.FolderKind
+import com.studiotab.app.player.PreparationManager
 import com.studiotab.app.separation.SeparationManager
 
 private const val LIBRARY = "library"
@@ -53,6 +54,12 @@ fun AppRoot(vm: MainViewModel) {
     val sepQueue by vm.separationQueue.collectAsState()
     val sepFailures by vm.separationFailures.collectAsState()
     val runs by vm.runs.collectAsState()
+    val prepStatus by vm.preparationStatus.collectAsState()
+    val prepQueue by vm.preparationQueue.collectAsState()
+    val prepFailures by vm.preparationFailures.collectAsState()
+    val prepReady by vm.preparedReady.collectAsState()
+    val preparedUsedMb by vm.preparedUsedMb.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(prepReady, prepStatus is PreparationManager.Status.Running) { vm.refreshPreparedUsage() }
     val updateState by vm.updateState.collectAsState()
     val playerState by vm.player.state.collectAsState()
     val plugProUi by vm.plugPro.ui.collectAsState()
@@ -139,6 +146,18 @@ fun AppRoot(vm: MainViewModel) {
                     selectedBase?.let(vm.player::load)
                     screen = PLAYER
                 },
+                preparation = run {
+                    val b = selectedBase
+                    val running = (prepStatus as? PreparationManager.Status.Running)?.takeIf { it.base == b }
+                    PreparationUi(
+                        ready = b in prepReady,
+                        running = running?.fraction,
+                        queuePosition = if (b != null && b in prepQueue) prepQueue.indexOf(b) + 1 + (if (prepStatus is PreparationManager.Status.Running) 1 else 0) else null,
+                        error = prepFailures[b],
+                    )
+                },
+                onPrepare = { selectedBase?.let(vm::prepare) },
+                onCancelPreparation = { selectedBase?.let(vm::cancelPreparation) },
                 onOpenAnalysis = {
                     selectedBase?.let(vm.analysis::open)
                     screen = ANALYSIS
@@ -296,6 +315,9 @@ fun AppRoot(vm: MainViewModel) {
                 onAudioPermissionResult = vm::requestRefresh,
                 onNotificationsChange = vm::setNotifications,
                 onThreads = vm::setSeparationThreads,
+                preparedUsedMb = preparedUsedMb,
+                onPreparedLimit = vm::setPreparedLimit,
+                onClearPrepared = vm::clearPrepared,
                 onRefresh = vm::requestRefresh,
                 updateState = updateState,
                 onCheckUpdate = vm::checkUpdate,
@@ -312,6 +334,15 @@ fun AppRoot(vm: MainViewModel) {
                     when {
                         running?.base == base -> "Séparation ${(running.fraction * 100).toInt()} %"
                         base in sepQueue -> "En attente"
+                        else -> null
+                    }
+                },
+                preparationLabel = { base ->
+                    val running = prepStatus as? PreparationManager.Status.Running
+                    when {
+                        running?.base == base -> "Préparation ${(running.fraction * 100).toInt()} %"
+                        base in prepQueue -> "Préparation en attente"
+                        base in prepReady -> "Prête pour le lecteur"
                         else -> null
                     }
                 },
