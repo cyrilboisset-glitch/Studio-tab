@@ -37,6 +37,9 @@ interface SongDao {
     @Query("SELECT * FROM songs")
     suspend fun all(): List<SongEntity>
 
+    @Query("SELECT * FROM songs WHERE baseName = :baseName")
+    suspend fun get(baseName: String): SongEntity?
+
     @Upsert
     suspend fun upsertAll(songs: List<SongEntity>)
 

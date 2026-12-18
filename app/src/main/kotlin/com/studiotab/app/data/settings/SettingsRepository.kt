@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
@@ -27,6 +28,17 @@ data class AppSettings(
     val onboardingDone: Boolean = false,
     /** Faux tant que le premier scan d'un nouveau dossier racine n'a pas eu lieu (scan silencieux). */
     val initialScanDone: Boolean = false,
+    /** Nombre de threads de calcul du modèle d'IA. */
+    val separationThreads: Int = 4,
+)
+
+/** Résultat d'une séparation terminée, pour juger des performances. */
+data class SeparationRun(
+    val processingMs: Long,
+    val audioMs: Long,
+    val chunks: Int,
+    val threads: Int,
+    val finishedAt: Long,
 )
 
 class SettingsRepository(private val context: Context) {
@@ -39,6 +51,8 @@ class SettingsRepository(private val context: Context) {
         val NOTIF = booleanPreferencesKey("notifications")
         val ONBOARD = booleanPreferencesKey("onboarding_done")
         val INITIAL = booleanPreferencesKey("initial_scan_done")
+        val THREADS = intPreferencesKey("separation_threads")
+        const val RUN_PREFIX = "run_"
     }
 
     val data: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -50,8 +64,41 @@ class SettingsRepository(private val context: Context) {
             notifications = p[Keys.NOTIF] ?: true,
             onboardingDone = p[Keys.ONBOARD] ?: false,
             initialScanDone = p[Keys.INITIAL] ?: false,
+            separationThreads = p[Keys.THREADS] ?: 4,
         )
     }
+
+    /** Historique des séparations, par nom de morceau. */
+    val runs: Flow<Map<String, SeparationRun>> = context.dataStore.data.map { p ->
+        buildMap {
+            for ((key, value) in p.asMap()) {
+                if (!key.name.startsWith(Keys.RUN_PREFIX) || value !is String) continue
+                val f = value.split('|')
+                if (f.size != 5) continue
+                try {
+                    put(
+                        key.name.removePrefix(Keys.RUN_PREFIX),
+                        SeparationRun(f[0].toLong(), f[1].toLong(), f[2].toInt(), f[3].toInt(), f[4].toLong()),
+                    )
+                } catch (_: NumberFormatException) {
+                }
+            }
+        }
+    }
+
+    suspend fun saveRun(baseName: String, run: SeparationRun) = context.dataStore.edit {
+        it[stringPreferencesKey(Keys.RUN_PREFIX + baseName)] =
+            "${run.processingMs}|${run.audioMs}|${run.chunks}|${run.threads}|${run.finishedAt}"
+    }
+
+    suspend fun moveRun(oldName: String, newName: String) = context.dataStore.edit {
+        val old = stringPreferencesKey(Keys.RUN_PREFIX + oldName)
+        val value = it[old] ?: return@edit
+        it.remove(old)
+        it[stringPreferencesKey(Keys.RUN_PREFIX + newName)] = value
+    }
+
+    suspend fun setSeparationThreads(value: Int) = context.dataStore.edit { it[Keys.THREADS] = value.coerceIn(1, 8) }
 
     suspend fun current(): AppSettings = data.first()
 

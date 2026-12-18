@@ -1,0 +1,13 @@
+ Chargement du modèle : 7072 ms
+segment 1/4 à 3163 ms
+segment 2/4 à 6678 ms
+segment 3/4 à 9102 ms
+segment 4/4 à 11525 ms
+$Total : 18.9 s pour 20 s de musique
+5Erreur relative somme des pistes vs mélange : 0.047
+piste batterie : pic 0.570
+piste basse : pic 0.159
+piste autres : pic 0.671
+piste voix : pic 0.004
+piste guitare : pic 0.046
+piste piano : pic 0.005

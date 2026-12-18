@@ -15,3 +15,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "StudioTab"
 include(":app")
+include(":engine")

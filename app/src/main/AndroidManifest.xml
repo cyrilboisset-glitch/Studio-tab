@@ -5,6 +5,10 @@
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <!-- Notification « nouveau fichier détecté ». -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Séparation des pistes : calcul long, gardé en vie par un service de premier plan. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Volontairement AUCUNE permission INTERNET : l'appli est 100 % hors ligne. -->
 
     <application
@@ -40,5 +44,14 @@
                 <data android:mimeType="application/ogg" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".separation.SeparationService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProcessing" />
+
+        <receiver
+            android:name=".separation.SeparationCancelReceiver"
+            android:exported="false" />
     </application>
 </manifest>

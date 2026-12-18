@@ -24,6 +24,7 @@ import com.studiotab.app.UiEvent
 import com.studiotab.app.data.Permissions
 import com.studiotab.app.data.storage.StorageRepository
 import com.studiotab.app.domain.FolderKind
+import com.studiotab.app.separation.SeparationManager
 
 private const val LIBRARY = "library"
 private const val SONG = "song"
@@ -41,6 +42,10 @@ fun AppRoot(vm: MainViewModel) {
     val importing by vm.importing.collectAsState()
     val folderChoices by vm.folderChoices.collectAsState()
     val navigateTo by vm.navigateTo.collectAsState()
+    val sepStatus by vm.separationStatus.collectAsState()
+    val sepQueue by vm.separationQueue.collectAsState()
+    val sepFailures by vm.separationFailures.collectAsState()
+    val runs by vm.runs.collectAsState()
 
     val snackbar = remember { SnackbarHostState() }
     var screen by rememberSaveable { mutableStateOf(LIBRARY) }
@@ -98,6 +103,14 @@ fun AppRoot(vm: MainViewModel) {
         when (screen) {
             SONG -> SongScreen(
                 song = songs.firstOrNull { it.baseName == selectedBase },
+                separation = SeparationUi(
+                    running = (sepStatus as? SeparationManager.Status.Running)?.takeIf { it.base == selectedBase },
+                    queued = selectedBase in sepQueue,
+                    error = sepFailures[selectedBase],
+                    run = runs[selectedBase],
+                ),
+                onSeparate = { selectedBase?.let(vm::separate) },
+                onCancelSeparation = { selectedBase?.let(vm::cancelSeparation) },
                 snackbar = snackbar,
                 onBack = { screen = LIBRARY },
                 onOpenFolder = { kind: FolderKind -> vm.openFolder(kind, selectedBase) },
@@ -126,12 +139,21 @@ fun AppRoot(vm: MainViewModel) {
                 onChooseInboxFolders = vm::loadFolderChoices,
                 onAudioPermissionResult = vm::requestRefresh,
                 onNotificationsChange = vm::setNotifications,
+                onThreads = vm::setSeparationThreads,
                 onRefresh = vm::requestRefresh,
             )
             else -> LibraryScreen(
                 songs = songs,
                 scanning = scanning,
                 inboxCount = inbox.size,
+                separationLabel = { base ->
+                    val running = sepStatus as? SeparationManager.Status.Running
+                    when {
+                        running?.base == base -> "Séparation ${(running.fraction * 100).toInt()} %"
+                        base in sepQueue -> "En attente"
+                        else -> null
+                    }
+                },
                 snackbar = snackbar,
                 onSong = { selectedBase = it.baseName; screen = SONG },
                 onInbox = { screen = INBOX },

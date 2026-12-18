@@ -1,6 +1,7 @@
 package com.studiotab.app.work
 
 import android.app.NotificationChannel
+import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
@@ -11,6 +12,7 @@ import com.studiotab.app.MainActivity
 import com.studiotab.app.R
 import com.studiotab.app.data.Permissions
 import com.studiotab.app.data.inbox.InboxItem
+import com.studiotab.app.separation.SeparationCancelReceiver
 import com.studiotab.app.data.settings.SettingsRepository
 import com.studiotab.app.domain.Naming
 
@@ -22,7 +24,68 @@ class Notifier(
         val channel = NotificationChannel(
             CHANNEL, context.getString(R.string.channel_detection), NotificationManager.IMPORTANCE_DEFAULT,
         )
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(channel)
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_SEPARATION, "Séparation des pistes", NotificationManager.IMPORTANCE_LOW),
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_RESULT, "Séparation terminée", NotificationManager.IMPORTANCE_DEFAULT),
+        )
+    }
+
+    private fun openApp(requestCode: Int): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java)
+            .putExtra(MainActivity.EXTRA_OPEN, MainActivity.OPEN_LIBRARY)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        return PendingIntent.getActivity(context, requestCode, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+
+    /** Notification permanente du service de séparation, avec barre de progression et bouton Annuler. */
+    fun separationProgress(title: String, text: String, percent: Int, indeterminate: Boolean): Notification {
+        val cancel = PendingIntent.getBroadcast(
+            context, 3,
+            Intent(context, SeparationCancelReceiver::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        return NotificationCompat.Builder(context, CHANNEL_SEPARATION)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setProgress(100, percent, indeterminate)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(openApp(4))
+            .addAction(0, "Annuler", cancel)
+            .build()
+    }
+
+    fun separationDone(base: String, processingMs: Long) {
+        if (!Permissions.hasNotifications(context)) return
+        post2(resultId(base), "Pistes prêtes", "$base — traité en ${formatDuration(processingMs)}")
+    }
+
+    fun separationFailed(base: String, message: String) {
+        if (!Permissions.hasNotifications(context)) return
+        post2(resultId(base), "Séparation impossible : $base", message)
+    }
+
+    private fun resultId(base: String) = 3000 + (base.hashCode() and 0xFFF)
+
+    private fun post2(id: Int, title: String, text: String) {
+        val notification = NotificationCompat.Builder(context, CHANNEL_RESULT)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(openApp(5))
+            .setAutoCancel(true)
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(id, notification)
+        } catch (_: SecurityException) {
+        }
     }
 
     private suspend fun allowed(): Boolean =
@@ -67,7 +130,22 @@ class Notifier(
 
     private companion object {
         const val CHANNEL = "detection"
+        const val CHANNEL_SEPARATION = "separation"
+        const val CHANNEL_RESULT = "separation_result"
         const val ID_SOURCES = 1001
         const val ID_INBOX = 1002
+    }
+}
+
+/** « 7 min 41 s », « 52 s », « 1 h 03 min ». */
+fun formatDuration(ms: Long): String {
+    val total = ms / 1000
+    val h = total / 3600
+    val m = (total % 3600) / 60
+    val s = total % 60
+    return when {
+        h > 0 -> "%d h %02d min".format(h, m)
+        m > 0 -> "%d min %02d s".format(m, s)
+        else -> "$s s"
     }
 }

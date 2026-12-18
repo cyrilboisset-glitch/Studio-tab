@@ -11,6 +11,7 @@ import com.studiotab.app.data.metadata.MetadataReader
 import com.studiotab.app.data.settings.SettingsRepository
 import com.studiotab.app.data.storage.Saf
 import com.studiotab.app.data.storage.StorageRepository
+import com.studiotab.app.separation.SeparationManager
 import com.studiotab.app.work.Notifier
 import com.studiotab.app.work.Watchers
 
@@ -19,13 +20,15 @@ class AppContainer(context: Context) {
     val settings = SettingsRepository(context)
     val saf = Saf(context.contentResolver)
     private val db = AppDatabase.build(context)
+    private val songDao = db.songDao()
     val storage = StorageRepository(context, settings, saf)
     private val metadata = MetadataReader(context)
     private val covers = CoverStore(context)
-    val library = LibraryRepository(context, storage, saf, db.songDao(), metadata, covers, settings)
+    val library = LibraryRepository(context, storage, saf, songDao, metadata, covers, settings)
     val inbox = InboxRepository(context, settings, db.inboxDao())
     val importer = Importer(context, metadata)
     val notifier = Notifier(context, settings)
+    val separation = SeparationManager(context, settings, storage, saf, library, songDao, notifier)
 
     /** Vrai quand l'appli est à l'écran : on n'envoie alors pas de notification. */
     @Volatile

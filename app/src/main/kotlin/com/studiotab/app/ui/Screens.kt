@@ -22,11 +22,14 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -50,6 +53,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.studiotab.app.data.inbox.InboxItem
 import com.studiotab.app.data.settings.AppSettings
+import com.studiotab.app.data.settings.SeparationRun
+import com.studiotab.app.separation.SeparationManager
+import com.studiotab.app.work.formatDuration
+import java.util.Locale
 import com.studiotab.app.domain.FolderKind
 import com.studiotab.app.domain.Song
 
@@ -102,6 +109,7 @@ fun LibraryScreen(
     songs: List<Song>,
     scanning: Boolean,
     inboxCount: Int,
+    separationLabel: (String) -> String?,
     snackbar: SnackbarHostState,
     onSong: (Song) -> Unit,
     onInbox: () -> Unit,
@@ -166,7 +174,7 @@ fun LibraryScreen(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(songs, key = { it.baseName }) { song -> SongRow(song) { onSong(song) } }
+                    items(songs, key = { it.baseName }) { song -> SongRow(song, separationLabel(song.baseName)) { onSong(song) } }
                 }
             }
         }
@@ -175,7 +183,7 @@ fun LibraryScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SongRow(song: Song, onClick: () -> Unit) {
+private fun SongRow(song: Song, separationLabel: String?, onClick: () -> Unit) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Cover(song.coverPath, Modifier.size(64.dp))
@@ -186,6 +194,7 @@ private fun SongRow(song: Song, onClick: () -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     val ready = song.hasStems || song.hasTabs
                     song.statusLabels.forEach { StatusPill(it, highlighted = ready) }
+                    if (separationLabel != null) StatusPill(separationLabel, highlighted = true)
                 }
             }
         }
@@ -198,11 +207,15 @@ private fun SongRow(song: Song, onClick: () -> Unit) {
 @Composable
 fun SongScreen(
     song: Song?,
+    separation: SeparationUi,
     snackbar: SnackbarHostState,
     onBack: () -> Unit,
     onOpenFolder: (FolderKind) -> Unit,
     onRename: () -> Unit,
+    onSeparate: () -> Unit,
+    onCancelSeparation: () -> Unit,
 ) {
+    var confirmSeparate by remember { mutableStateOf(false) }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -245,15 +258,78 @@ fun SongScreen(
                 OutlinedButton(onClick = { onOpenFolder(FolderKind.TABS) }, modifier = Modifier.weight(1f)) { Text("Tablatures") }
             }
 
-            Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
-                Text("Séparer les pistes")
+            SeparationCard(song, separation, onAsk = { confirmSeparate = true }, onCancel = onCancelSeparation)
+            OutlinedButton(
+                onClick = onRename,
+                enabled = !separation.active,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Renommer le morceau") }
+        }
+    }
+}
+
+/** Ce que l'écran d'un morceau doit savoir de la séparation. */
+data class SeparationUi(
+    val running: SeparationManager.Status.Running? = null,
+    val queued: Boolean = false,
+    val error: String? = null,
+    val run: SeparationRun? = null,
+) {
+    val active: Boolean get() = running != null || queued
+}
+
+@Composable
+private fun SeparationCard(song: Song, ui: SeparationUi, onAsk: () -> Unit, onCancel: () -> Unit) {
+    ElevatedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Séparation des pistes", style = MaterialTheme.typography.titleMedium)
+            when {
+                ui.running != null -> {
+                    val r = ui.running
+                    LinearProgressIndicator(progress = { r.fraction }, modifier = Modifier.fillMaxWidth())
+                    val eta = r.etaMs?.let { " · reste environ ${formatDuration(it)}" } ?: ""
+                    Text("${r.stage.label} — ${(r.fraction * 100).toInt()} %$eta")
+                    Text(
+                        "Vous pouvez quitter l'appli : le calcul continue en arrière-plan.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedButton(onClick = onCancel) { Text("Annuler") }
+                }
+                ui.queued -> {
+                    Text("En attente : un autre morceau est en cours de traitement.")
+                    OutlinedButton(onClick = onCancel) { Text("Retirer de la file") }
+                }
+                song.hasStems -> {
+                    Text("Pistes déjà séparées (batterie, basse, guitare, piano, voix, autres).")
+                    ui.run?.let { run ->
+                        val ratio = run.processingMs.toDouble() / run.audioMs.coerceAtLeast(1)
+                        Text(
+                            "Temps de traitement : ${formatDuration(run.processingMs)} pour ${formatDuration(run.audioMs)} de musique " +
+                                "(${"%.1f".format(Locale.FRANCE, ratio)} × la durée du morceau, ${run.chunks} segments, ${run.threads} threads).",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    Text(
+                        "La séparation ne se fait qu'une fois par morceau.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                else -> {
+                    ui.error?.let {
+                        Text("La dernière tentative a échoué — $it", color = MaterialTheme.colorScheme.error)
+                    }
+                    Button(onClick = onAsk, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (ui.error != null) "Réessayer" else "Séparer les pistes")
+                    }
+                    Text(
+                        "Isole batterie, basse, guitare, piano, voix et le reste. Tout se calcule sur le téléphone.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
-            Text(
-                "La séparation des pistes arrive à la phase 2.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            OutlinedButton(onClick = onRename, modifier = Modifier.fillMaxWidth()) { Text("Renommer le morceau") }
         }
     }
 }
@@ -359,6 +435,7 @@ fun SettingsScreen(
     onChooseInboxFolders: () -> Unit,
     onAudioPermissionResult: () -> Unit,
     onNotificationsChange: (Boolean) -> Unit,
+    onThreads: (Int) -> Unit,
     onRefresh: () -> Unit,
 ) {
     Scaffold(
@@ -377,6 +454,26 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             SetupCards(settings, rootOk, onPickRoot, onChooseInboxFolders, onAudioPermissionResult, onNotificationsChange)
+            ElevatedCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Séparation des pistes", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Nombre de cœurs du processeur utilisés par l'IA. 4 correspond aux 4 cœurs rapides du téléphone ; " +
+                            "plus n'est pas forcément plus rapide. Comparez les temps affichés sur la fiche d'un morceau.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(2, 3, 4, 6, 8).forEach { n ->
+                            FilterChip(
+                                selected = settings.separationThreads == n,
+                                onClick = { onThreads(n) },
+                                label = { Text("$n") },
+                            )
+                        }
+                    }
+                }
+            }
             BackgroundHelpCard()
             OutlinedButton(onClick = onRefresh, modifier = Modifier.fillMaxWidth()) { Text("Rechercher maintenant") }
             Text(

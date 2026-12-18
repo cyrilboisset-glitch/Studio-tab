@@ -1,8 +1,59 @@
+import java.net.URI
+import java.security.MessageDigest
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+}
+
+// ── Modèle d'IA htdemucs_6s (MIT d'après sa fiche), embarqué dans l'APK ──────────────────────────────
+// Téléchargé une seule fois au moment de la compilation (jamais sur le téléphone), à une révision précise
+// et vérifié par empreinte SHA-256. Mis en cache dans ~/.cache/studiotab-models.
+val modelFileName = "htdemucs_6s_fp16weights.onnx"
+val modelRevision = "49df9b6989cf2150840ea65b0bef77a2e471b678"
+val modelSha256 = "7ce55792e2231c93fbf92de95f5fd5b3a5e6c89f7db690dfd693e8f1dce56869"
+val modelUrl = "https://huggingface.co/StemSplitio/htdemucs-6s-onnx/resolve/$modelRevision/$modelFileName"
+val modelCache = File(System.getProperty("user.home"), ".cache/studiotab-models/$modelFileName")
+val modelAssetsDir = layout.buildDirectory.dir("generated/modelAssets")
+
+fun sha256Of(file: File): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    file.inputStream().use { input ->
+        val buffer = ByteArray(1 shl 20)
+        while (true) {
+            val n = input.read(buffer)
+            if (n < 0) break
+            digest.update(buffer, 0, n)
+        }
+    }
+    return digest.digest().joinToString("") { "%02x".format(it) }
+}
+
+val downloadModel = tasks.register("downloadModel") {
+    val assetsDir = modelAssetsDir
+    outputs.dir(assetsDir)
+    doLast {
+        if (!modelCache.exists() || sha256Of(modelCache) != modelSha256) {
+            modelCache.parentFile.mkdirs()
+            val part = File(modelCache.parentFile, "$modelFileName.part")
+            logger.lifecycle("Téléchargement du modèle d'IA (136 Mo) : $modelUrl")
+            URI(modelUrl).toURL().openStream().use { input -> part.outputStream().use { input.copyTo(it) } }
+            check(sha256Of(part) == modelSha256) { "Empreinte SHA-256 du modèle incorrecte : fichier corrompu ou modifié." }
+            part.renameTo(modelCache)
+        }
+        val target = File(assetsDir.get().asFile, "models/$modelFileName")
+        target.parentFile.mkdirs()
+        if (!target.exists() || target.length() != modelCache.length()) modelCache.copyTo(target, overwrite = true)
+    }
+}
+
+tasks.configureEach {
+    // Tout ce qui lit les « assets » doit attendre le modèle.
+    if (name.startsWith("merge") && name.endsWith("Assets") || name.contains("Lint", ignoreCase = true)) {
+        dependsOn(downloadModel)
+    }
 }
 
 android {
@@ -11,11 +62,19 @@ android {
 
     defaultConfig {
         applicationId = "com.studiotab.app"
-        minSdk = 34 // Appli personnelle : Xiaomi 14T sous Android 16.
+        minSdk = 35 // Appli personnelle : Xiaomi 14T sous Android 16 (le type de service « mediaProcessing » date d'Android 15).
         targetSdk = 36
         // Le numéro de build GitHub fait monter la version : chaque APK s'installe par-dessus le précédent.
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "0.1.0-phase1"
+        versionName = "0.2.0-phase2"
+
+        // Le 14T est en arm64 : on n'embarque qu'une version d'ONNX Runtime (APK plus léger).
+        ndk { abiFilters += "arm64-v8a" }
+    }
+
+    // Le modèle (.onnx) est stocké tel quel dans l'APK : pas de compression, copie directe.
+    androidResources {
+        noCompress += "onnx"
     }
 
     // Clé de signature fixe (clé « debug » du dépôt, sans valeur secrète) : sans elle, chaque build
@@ -49,6 +108,7 @@ android {
     }
 
     sourceSets["main"].java.srcDir("src/main/kotlin")
+    sourceSets["main"].assets.srcDir(modelAssetsDir)
 }
 
 kotlin {
@@ -77,6 +137,9 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.kotlinx.coroutines.android)
+
+    implementation(project(":engine"))
+    implementation(libs.onnxruntime.android)
 
     testImplementation(libs.junit)
 }

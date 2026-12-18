@@ -8,12 +8,16 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
 import android.provider.MediaStore
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.studiotab.app.data.importing.ImportCandidate
 import com.studiotab.app.data.inbox.FolderChoice
 import com.studiotab.app.data.inbox.InboxItem
 import com.studiotab.app.data.settings.AppSettings
+import com.studiotab.app.data.settings.SeparationRun
+import com.studiotab.app.separation.SeparationManager
+import com.studiotab.app.separation.SeparationService
 import com.studiotab.app.data.storage.SafFolder
 import com.studiotab.app.domain.AlreadyExistsException
 import com.studiotab.app.domain.ConflictMode
@@ -55,6 +59,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     val songs: StateFlow<List<Song>> = container.library.observeSongs()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val separationStatus: StateFlow<SeparationManager.Status> = container.separation.status
+    val separationQueue: StateFlow<List<String>> = container.separation.queued
+    val separationFailures: StateFlow<Map<String, String>> = container.separation.failures
+    val runs: StateFlow<Map<String, SeparationRun>> = container.settings.runs
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     private val _scanning = MutableStateFlow(false)
     val scanning: StateFlow<Boolean> = _scanning
@@ -298,12 +308,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    // ───────────────────────── Séparation des pistes ─────────────────────────
+
+    /** Met le morceau en file d'attente et démarre le service de premier plan. */
+    fun separate(base: String) {
+        if (!container.separation.enqueue(base)) return
+        ContextCompat.startForegroundService(getApplication(), Intent(getApplication(), SeparationService::class.java))
+    }
+
+    fun cancelSeparation(base: String) = container.separation.cancel(base)
+
+    fun setSeparationThreads(value: Int) {
+        viewModelScope.launch { container.settings.setSeparationThreads(value) }
+    }
+
     // ───────────────────────── Chansons ─────────────────────────
 
     fun renameSong(oldBase: String, artist: String, title: String, onDone: (String) -> Unit) {
         viewModelScope.launch {
             try {
                 val newBase = container.library.rename(oldBase, artist, title)
+                container.settings.moveRun(oldBase, newBase)
                 requestRefresh()
                 onDone(newBase)
             } catch (e: AlreadyExistsException) {

@@ -3,8 +3,29 @@
 Appli Android (Kotlin + Jetpack Compose) 100 % hors ligne : sépare un morceau en pistes, crée des backing tracks,
 génère des tablatures et règle un NUX Mighty Plug Pro. Cible : Xiaomi 14T, Android 16.
 
-**État : phase 1 sur 6 — dossiers et import.** Les phases suivantes (séparation, lecteur, tablatures, Bluetooth,
+**État : phase 2 sur 6 — séparation des pistes.** Les phases suivantes (lecteur multipiste, tablatures, Bluetooth,
 analyse du son) ne sont pas encore codées.
+
+## Phase 2 : séparation des pistes
+
+- Bouton **« Séparer les pistes »** sur la fiche d'un morceau. Résultat dans `2 Pistes/Artiste - Titre/` :
+  `batterie`, `basse`, `guitare`, `piano`, `voix`, `autres` (format **M4A / AAC 256 kb/s**).
+- **Pourquoi M4A et pas MP3** : Android n'a pas d'encodeur MP3 intégré. L'AAC à 256 kb/s est de meilleure qualité
+  qu'un MP3 de même débit et se lit partout. Ajouter LAME (bibliothèque C, LGPL) alourdirait la compilation sans bénéfice audible.
+- **Modèle** : HT-Demucs 6 pistes (`htdemucs_6s`, export ONNX de StemSplit, version à poids fp16, 136 Mo),
+  exécuté par ONNX Runtime sur le processeur. Il est **embarqué dans l'APK** (téléchargé au moment de la compilation sur
+  GitHub, empreinte SHA-256 vérifiée) : l'appli n'a jamais besoin d'Internet.
+- **Licence** : le code de Demucs est sous licence MIT. Pour les *poids* de la variante 6 pistes, l'auteur indique que la
+  licence n'est pas claire (entraînée sur des données internes de Meta, probablement non commerciales). Usage personnel,
+  sans redistribution : sans problème. À ne pas diffuser ni commercialiser tel quel.
+- **Traitement en arrière-plan** : service de premier plan avec notification (progression, temps restant, bouton Annuler).
+  Plusieurs morceaux peuvent être mis en file d'attente. Le téléphone ne se met pas en veille pendant le calcul.
+- **Mémoire maîtrisée** : décodage vers un fichier temporaire, segments de 7,8 s avec recouvrement de 25 % et fondu
+  enchaîné, pistes écrites au fur et à mesure. Les fichiers temporaires sont supprimés à la fin ou en cas d'échec.
+- **Une seule fois par morceau** : le bouton est remplacé par le temps de traitement réel (durée du calcul, rapport à la
+  durée de la musique, nombre de segments et de threads).
+- Tous formats d'entrée (MP3, FLAC, M4A, OGG, WAV…), tous taux d'échantillonnage (rééchantillonnés en 44,1 kHz).
+- Réglage du **nombre de threads** de l'IA dans les Réglages, pour comparer les temps.
 
 ## Ce que fait la phase 1
 
@@ -24,9 +45,14 @@ analyse du son) ne sont pas encore codées.
   Chaque fiche a les boutons **Source**, **Pistes**, **Tablatures** qui ouvrent le dossier, et un bouton **Renommer**.
 - **Aucune permission Internet** dans l'APK : rien ne peut sortir du téléphone.
 
+## Organisation du code
+
+- `:engine` — Kotlin pur, testé sur ordinateur : découpage en segments, raccord, rééchantillonnage, ONNX Runtime.
+- `:app` — Android : interface, stockage, décodage (MediaCodec), encodage AAC, service de premier plan.
+
 ## Obtenir l'APK (sans PC)
 
-L'APK est compilé automatiquement par GitHub à chaque envoi de code.
+L'APK (≈ 185 Mo avec le modèle d'IA) est compilé automatiquement par GitHub à chaque envoi de code.
 
 1. Sur le téléphone, ouvrez le dépôt GitHub → onglet **Releases** (ou **Actions** → dernier build → *Artifacts*).
 2. Téléchargez **`StudioTab-debug.apk`** (dans Releases, c'est un fichier direct ; dans Actions, c'est un zip à extraire).
@@ -36,7 +62,7 @@ L'APK est compilé automatiquement par GitHub à chaque envoi de code.
 
 ## Compiler soi-même (facultatif)
 
-Nécessite JDK 17 et le SDK Android (plateforme 36) : `./gradlew assembleDebug` →
+Nécessite JDK 17, le SDK Android (plateforme 36) et un accès à Hugging Face pour le modèle (une seule fois) : `./gradlew assembleDebug` →
 `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Réglages à connaître sur Xiaomi (HyperOS)
