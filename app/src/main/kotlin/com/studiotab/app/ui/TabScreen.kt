@@ -1,6 +1,19 @@
 package com.studiotab.app.ui
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -103,6 +116,12 @@ fun TabScreen(
 ) {
     var selected by rememberSaveable { mutableStateOf(Instrument.BASS.key) }
     val instrument = Instrument.entries.first { it.key == selected }
+    var fullscreen by rememberSaveable { mutableStateOf(false) }
+    val shown = ui?.tabs?.firstOrNull { it.instrument == instrument }
+    if (fullscreen && ui != null && shown?.score != null) {
+        FullscreenTab(ui, shown, player, actions, onExit = { fullscreen = false })
+        return
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -135,7 +154,7 @@ fun TabScreen(
             when {
                 ui == null || ui.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Chargement…") }
                 tab?.score == null -> NotTranscribed(instrument, job, actions)
-                else -> TranscribedView(ui, tab, job, player, actions)
+                else -> TranscribedView(ui, tab, job, player, actions, onFullscreen = { fullscreen = true })
             }
         }
     }
@@ -175,7 +194,9 @@ private fun JobProgress(running: TabManager.Status.Running, actions: TabsActions
 }
 
 @Composable
-private fun TranscribedView(ui: TabsUi, tab: InstrumentTab, job: TabJobUi, player: PlayerState, actions: TabsActions) {
+private fun TranscribedView(
+    ui: TabsUi, tab: InstrumentTab, job: TabJobUi, player: PlayerState, actions: TabsActions, onFullscreen: () -> Unit,
+) {
     val score = tab.score!!
     val synced = player.base == ui.base && player.phase == PlayerPhase.READY
     val seconds = player.positionMs / 1000.0
@@ -185,6 +206,7 @@ private fun TranscribedView(ui: TabsUi, tab: InstrumentTab, job: TabJobUi, playe
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Settings(ui, tab, actions)
             PlayerRow(ui.base, player, synced, actions)
+            OutlinedButton(onClick = onFullscreen, modifier = Modifier.fillMaxWidth()) { Text("Plein écran") }
             job.running?.takeIf { it.instrument == tab.instrument }?.let { JobProgress(it, actions) }
             job.error?.let { Text("Échec : $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             ui.saveMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -302,7 +324,7 @@ private fun positionIn(score: TabScore, seconds: Double): Playhead? {
 }
 
 @Composable
-private fun Measures(score: TabScore, playhead: Playhead?, synced: Boolean, actions: TabsActions) {
+private fun Measures(score: TabScore, playhead: Playhead?, synced: Boolean, actions: TabsActions, maxFontSp: Float = 14f) {
     val names = remember(score) { score.tuning.stringNames() }
     val labelWidth = remember(names) { names.maxOf { it.length } }
     val lines = remember(score) { List(score.barCount) { AsciiTab.measureLines(score, it) } }
@@ -314,6 +336,13 @@ private fun Measures(score: TabScore, playhead: Playhead?, synced: Boolean, acti
         if (synced && currentBar != null && currentBar in lines.indices) listState.animateScrollToItem((currentBar - 1).coerceAtLeast(0))
     }
 
+    // La taille de la police s'adapte à la largeur : une mesure entière (48 caractères + nom de corde + 2 barres) par ligne.
+    val density = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val usable = with(density) { (maxWidth - 36.dp).toPx() }
+    val chars = labelWidth + 2 + AsciiTab.CELL * TabScore.STEPS_PER_BAR
+    val fontSp = with(density) { (usable / (chars * 0.62f)).toSp() }.value.coerceIn(8f, maxFontSp).sp
+    val lineSp = (fontSp.value * 1.3f).sp
     LazyColumn(
         state = listState,
         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 48.dp),
@@ -336,7 +365,7 @@ private fun Measures(score: TabScore, playhead: Playhead?, synced: Boolean, acti
                     // Repère « ▼ » au-dessus de la case jouée : nom de la corde + « | » + 3 caractères par double-croche.
                     Text(
                         " ".repeat(labelWidth + 1 + head.step * AsciiTab.CELL) + "▼",
-                        fontFamily = FontFamily.Monospace, fontSize = 10.sp, lineHeight = 12.sp, softWrap = false,
+                        fontFamily = FontFamily.Monospace, fontSize = fontSp, lineHeight = lineSp, softWrap = false,
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
@@ -346,8 +375,71 @@ private fun Measures(score: TabScore, playhead: Playhead?, synced: Boolean, acti
                         append(names[names.size - 1 - row].padEnd(labelWidth)).append('|').append(rows[row]).append('|')
                     }
                 }
-                Text(text, fontFamily = FontFamily.Monospace, fontSize = 10.sp, lineHeight = 13.sp, softWrap = false)
+                Text(text, fontFamily = FontFamily.Monospace, fontSize = fontSp, lineHeight = lineSp, softWrap = false)
             }
+        }
+    }
+    }
+}
+
+/** Plein écran : barres du système masquées, écran maintenu allumé, tablature en grand avec les commandes essentielles. */
+@Composable
+private fun FullscreenTab(ui: TabsUi, tab: InstrumentTab, player: PlayerState, actions: TabsActions, onExit: () -> Unit) {
+    val score = tab.score!!
+    val synced = player.base == ui.base && player.phase == PlayerPhase.READY
+    val position = if (synced) positionIn(score, player.positionMs / 1000.0) else null
+
+    BackHandler(onBack = onExit)
+    ImmersiveEffect()
+
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            when {
+                synced -> Button(onClick = actions.onTogglePlay) { Text(if (player.playing) "Pause" else "Lecture") }
+                player.base == ui.base && player.phase == PlayerPhase.PREPARING ->
+                    Text("Préparation… ${(player.progress * 100).toInt()} %", style = MaterialTheme.typography.bodySmall)
+                else -> OutlinedButton(onClick = actions.onLoadPlayer) { Text("Charger dans le lecteur") }
+            }
+            Text(
+                "${tab.instrument.label} · ♩ = ${ui.tempo?.let { bpmText(it.bpm) } ?: "?"}",
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            OutlinedButton(onClick = onExit) { Text("Quitter") }
+        }
+        Measures(score, position, synced, actions, maxFontSp = 26f)
+    }
+}
+
+private fun Context.findActivity(): Activity? {
+    var c: Context? = this
+    while (c is ContextWrapper) {
+        if (c is Activity) return c
+        c = c.baseContext
+    }
+    return null
+}
+
+/** Masque les barres du système (un balayage depuis le bord les fait réapparaître) et garde l'écran allumé. */
+@Composable
+private fun ImmersiveEffect() {
+    val view = LocalView.current
+    val activity = LocalContext.current.findActivity()
+    DisposableEffect(activity) {
+        val window = activity?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller?.hide(WindowInsetsCompat.Type.systemBars())
+        view.keepScreenOn = true
+        onDispose {
+            controller?.show(WindowInsetsCompat.Type.systemBars())
+            view.keepScreenOn = false
         }
     }
 }

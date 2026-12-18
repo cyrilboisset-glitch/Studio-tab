@@ -27,7 +27,8 @@ Fiche d'un morceau dont les pistes sont prêtes › **Tablatures (basse, guitare
   `guitare.musicxml` (MuseScore, TuxGuitar) et `notes.mid` (une piste par instrument transcrit). Réécrits automatiquement
   quand on change l'accordage, la sensibilité ou le tempo.
 - **Affichage** une mesure par ligne, avec défilement synchronisé sur le lecteur (repère ▼, mesure en cours surlignée) :
-  toucher une mesure y envoie la lecture.
+  toucher une mesure y envoie la lecture. Bouton **Plein écran** : barres du système masquées, écran maintenu allumé, police
+  agrandie pour tenir en largeur (essayez en paysage), Lecture/Pause en haut ; « Quitter » ou le retour arrière en sort.
 - **Limites** : première version à corriger, surtout pour la guitare ; tempo constant ; pas de reconnaissance des
   techniques (slides, bends, liés) ; le rythme est calé sur des doubles-croches.
 - Les sorties du modèle sont gardées dans le stockage privé de l'appli (`files/tabs/`, ~1,8 Mo par minute et par instrument).
