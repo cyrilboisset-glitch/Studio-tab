@@ -22,7 +22,7 @@ import java.nio.ByteOrder
 class AudioDecoder(private val context: Context) {
 
     /** [peak] : plus forte valeur absolue décodée (0 = silence total) ; [floatOutput] : le décodeur a rendu des flottants. */
-    class Result(val frames: Long, val sourceRate: Int, val sourceChannels: Int, val peak: Float, val floatOutput: Boolean) {
+    class Result(val frames: Long, val sourceRate: Int, val sourceChannels: Int, val peak: Float, val invalid: Long, val floatOutput: Boolean) {
         val durationMs: Long get() = frames * 1000 / Htdemucs.SAMPLE_RATE
     }
 
@@ -37,7 +37,7 @@ class AudioDecoder(private val context: Context) {
         }
     }
 
-    fun decode(uri: Uri, outFile: File, onProgress: (Float) -> Unit, isCancelled: () -> Boolean, preferFloat: Boolean = true): Result {
+    fun decode(uri: Uri, outFile: File, onProgress: (Float) -> Unit, isCancelled: () -> Boolean, preferFloat: Boolean = false): Result {
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
         val writer = FloatPcmWriter(outFile)
@@ -71,11 +71,20 @@ class AudioDecoder(private val context: Context) {
             var inR = FloatArray(0)
 
             var peak = 0f
+            var invalid = 0L
             fun flushPairs() {
                 val n = minOf(outL.size, outR.size)
                 if (n > 0) {
                     for (i in 0 until n) {
-                        val a = maxOf(kotlin.math.abs(outL.data[i]), kotlin.math.abs(outR.data[i]))
+                        val l = outL.data[i]
+                        val r = outR.data[i]
+                        if (!l.isFinite() || !r.isFinite()) {
+                            invalid++
+                            outL.data[i] = 0f
+                            outR.data[i] = 0f
+                            continue
+                        }
+                        val a = maxOf(kotlin.math.abs(l), kotlin.math.abs(r))
                         if (a > peak) peak = a
                     }
                     writer.write(outL.data, outR.data, n)
@@ -146,7 +155,7 @@ class AudioDecoder(private val context: Context) {
             flushPairs()
 
             if (writer.frames == 0L) throw IOException("Le fichier ne contient aucun son décodable.")
-            return Result(writer.frames, rate, channels, peak, encoding == AudioFormat.ENCODING_PCM_FLOAT)
+            return Result(writer.frames, rate, channels, peak, invalid, encoding == AudioFormat.ENCODING_PCM_FLOAT)
         } finally {
             try { codec?.stop() } catch (_: Exception) {}
             try { codec?.release() } catch (_: Exception) {}

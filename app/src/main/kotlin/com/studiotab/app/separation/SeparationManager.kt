@@ -142,18 +142,20 @@ class SeparationManager(
             // 1. Décodage vers du float32 stéréo 44,1 kHz.
             val inputFile = File(work, "input.f32")
             val sourceUri = Uri.parse(entity.sourceUri)
-            var decoded = decoder.decode(sourceUri, inputFile, { report(Stage.DECODE, it * 0.08f) }, cancelled)
-            Log.i(TAG, "Décodé : ${decoded.frames} échantillons, ${decoded.sourceRate} Hz, ${decoded.sourceChannels} canaux, " +
-                "crête ${decoded.peak}, flottant=${decoded.floatOutput}")
-            if (decoded.peak < SILENT_PEAK) {
-                // Silence total : certains décodeurs rendent des zéros quand on leur demande des flottants. On réessaie en 16 bits.
-                Log.w(TAG, "Décodage muet, nouvel essai en 16 bits")
-                decoded = decoder.decode(sourceUri, inputFile, { report(Stage.DECODE, it * 0.08f) }, cancelled, preferFloat = false)
-                Log.i(TAG, "Décodé (16 bits) : crête ${decoded.peak}")
-                if (decoded.peak < SILENT_PEAK) {
-                    throw IOException(
-                        "le décodage de ce fichier ne donne que du silence (${decoded.sourceRate} Hz, ${decoded.sourceChannels} canaux)",
-                    )
+            // Par défaut le décodeur rend du 16 bits (le plus sûr). Si le résultat est muet ou invalide, on essaie en flottants.
+            fun usable(d: AudioDecoder.Result) = d.peak >= SILENT_PEAK && d.peak <= MAX_PEAK && d.invalid == 0L
+            fun describe(d: AudioDecoder.Result) =
+                "${d.sourceRate} Hz, ${d.sourceChannels} canaux, crête ${"%.3f".format(java.util.Locale.ROOT, d.peak)}, " +
+                    "${d.invalid} valeur(s) invalide(s), ${if (d.floatOutput) "flottant" else "16 bits"}"
+            var decoded = decoder.decode(sourceUri, inputFile, { report(Stage.DECODE, it * 0.08f) }, cancelled, preferFloat = false)
+            Log.i(TAG, "Décodé : ${decoded.frames} échantillons, ${describe(decoded)}")
+            if (!usable(decoded)) {
+                Log.w(TAG, "Décodage inutilisable (${describe(decoded)}), nouvel essai en flottants")
+                val first = describe(decoded)
+                decoded = decoder.decode(sourceUri, inputFile, { report(Stage.DECODE, it * 0.08f) }, cancelled, preferFloat = true)
+                Log.i(TAG, "Décodé (flottants) : ${describe(decoded)}")
+                if (!usable(decoded)) {
+                    throw IOException("le décodage de ce fichier est inutilisable (16 bits : $first ; flottants : ${describe(decoded)})")
                 }
             }
             val needed = decoded.frames * BYTES_PER_FRAME_ESTIMATE
@@ -179,6 +181,8 @@ class SeparationManager(
                     "sans optimisation" to OrtSession.SessionOptions.OptLevel.NO_OPT,
                 ).map { (name, level) ->
                     FallbackChunkRunner.Candidate(name) { OrtChunkRunner(modelFile.path, threads, optimization = level) }
+                } + FallbackChunkRunner.Candidate("sans optimisation, 1 seul cœur") {
+                    OrtChunkRunner(modelFile.path, 1, optimization = OrtSession.SessionOptions.OptLevel.NO_OPT)
                 }
                 FallbackChunkRunner(candidates, log = { Log.w(TAG, it) }).use { runner ->
                     Log.i(TAG, "Modèle prêt (threads=$threads)")
@@ -260,6 +264,9 @@ class SeparationManager(
         const val TAG = "Separation"
         /** En dessous, le morceau décodé est considéré comme muet. */
         const val SILENT_PEAK = 1e-5f
+
+        /** Au-delà, ce ne sont plus des échantillons audio (un flottant valide reste proche de ±1). */
+        const val MAX_PEAK = 8f
         const val WAKE_LOCK_MAX_MS = 3L * 60 * 60 * 1000
 
         /** Entrée float32 (8 o/échantillon) + 6 pistes PCM16 (24 o) + 6 M4A (≈ 2 o) + marge. */

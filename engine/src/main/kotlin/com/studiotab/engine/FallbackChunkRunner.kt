@@ -36,7 +36,7 @@ class FallbackChunkRunner(
             }
             if (problem == null) return
 
-            val line = "${candidates[index].name} : $problem"
+            val line = "${candidates[index].name} : $problem [${describe(input)}]"
             problems += line
             log("Réglage du modèle rejeté — $line")
             runCatching { (current as? Closeable)?.close() }
@@ -70,6 +70,17 @@ class FallbackChunkRunner(
             }
         }
         return null
+    }
+
+    /** Résumé de l'entrée, pour savoir si le défaut vient de l'audio décodé ou du modèle. */
+    private fun describe(input: FloatArray): String {
+        var bad = 0
+        var peak = 0f
+        for (i in 0 until 2 * segment) {
+            val v = input[i]
+            if (!v.isFinite()) bad++ else if (abs(v) > peak) peak = abs(v)
+        }
+        return "entrée : crête ${"%.3f".format(java.util.Locale.ROOT, peak)}, $bad valeur(s) invalide(s)"
     }
 
     override fun close() {
