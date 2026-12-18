@@ -30,6 +30,7 @@ private const val LIBRARY = "library"
 private const val SONG = "song"
 private const val INBOX = "inbox"
 private const val SETTINGS = "settings"
+private const val PLAYER = "player"
 
 @Composable
 fun AppRoot(vm: MainViewModel) {
@@ -47,6 +48,7 @@ fun AppRoot(vm: MainViewModel) {
     val sepFailures by vm.separationFailures.collectAsState()
     val runs by vm.runs.collectAsState()
     val updateState by vm.updateState.collectAsState()
+    val playerState by vm.player.state.collectAsState()
 
     val snackbar = remember { SnackbarHostState() }
     var screen by rememberSaveable { mutableStateOf(LIBRARY) }
@@ -79,6 +81,10 @@ fun AppRoot(vm: MainViewModel) {
         if (destination != null && !setupNeeded) {
             screen = when (destination) {
                 MainActivity.OPEN_INBOX -> INBOX
+                MainActivity.OPEN_PLAYER -> {
+                    selectedBase = vm.player.state.value.base ?: selectedBase
+                    if (selectedBase != null) PLAYER else LIBRARY
+                }
                 else -> LIBRARY
             }
             vm.clearNavigation()
@@ -86,7 +92,7 @@ fun AppRoot(vm: MainViewModel) {
     }
 
     BackHandler(enabled = !setupNeeded && screen != LIBRARY) {
-        screen = LIBRARY
+        screen = if (screen == PLAYER) SONG else LIBRARY
     }
 
     if (setupNeeded) {
@@ -116,6 +122,31 @@ fun AppRoot(vm: MainViewModel) {
                 onBack = { screen = LIBRARY },
                 onOpenFolder = { kind: FolderKind -> vm.openFolder(kind, selectedBase) },
                 onRename = { showRename = true },
+                onOpenPlayer = {
+                    selectedBase?.let(vm.player::load)
+                    screen = PLAYER
+                },
+            )
+            PLAYER -> PlayerScreen(
+                state = playerState,
+                snackbar = snackbar,
+                actions = PlayerActions(
+                    onBack = { screen = SONG },
+                    onRetry = { selectedBase?.let { vm.player.unload(); vm.player.load(it) } },
+                    onTogglePlay = vm.player::togglePlay,
+                    onSeek = vm.player::seekToMs,
+                    onSkip = vm.player::skipMs,
+                    onSpeed = vm.player::setSpeed,
+                    onLoopStart = vm.player::setLoopStart,
+                    onLoopEnd = vm.player::setLoopEnd,
+                    onLoopClear = vm.player::clearLoop,
+                    onVolume = vm.player::setVolume,
+                    onMute = vm.player::toggleMute,
+                    onSolo = vm.player::toggleSolo,
+                    onExport = vm.player::export,
+                    onDismissExport = vm.player::dismissExport,
+                    onClearMessage = vm.player::clearMessage,
+                ),
             )
             INBOX -> InboxScreen(
                 items = inbox,

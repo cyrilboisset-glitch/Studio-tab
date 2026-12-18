@@ -32,6 +32,9 @@ class Notifier(
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_RESULT, "Séparation terminée", NotificationManager.IMPORTANCE_DEFAULT),
         )
+        manager.createNotificationChannel(
+            NotificationChannel(com.studiotab.app.player.PlayerService.CHANNEL, "Lecteur", NotificationManager.IMPORTANCE_LOW),
+        )
     }
 
     private fun openApp(requestCode: Int): PendingIntent {

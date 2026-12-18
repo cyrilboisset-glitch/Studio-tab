@@ -68,6 +68,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val runs: StateFlow<Map<String, SeparationRun>> = container.settings.runs
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
+    /** Lecteur multipiste (vit autant que l'appli, pas que l'écran). */
+    val player = container.player
+
     val updateState: StateFlow<UpdateState> = container.updater.state
     fun checkUpdate() = container.updater.check()
     fun installUpdate(info: UpdateInfo) = container.updater.downloadAndInstall(info)
@@ -337,6 +340,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val newBase = container.library.rename(oldBase, artist, title)
                 container.settings.moveRun(oldBase, newBase)
+                container.settings.moveMix(oldBase, newBase)
+                container.player.unloadIf(oldBase)
                 requestRefresh()
                 onDone(newBase)
             } catch (e: AlreadyExistsException) {

@@ -7,6 +7,8 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
 import com.studiotab.engine.FloatPcmWriter
+import com.studiotab.engine.Pcm16Writer
+import com.studiotab.engine.StemSink
 import com.studiotab.engine.Htdemucs
 import com.studiotab.engine.SeparationCancelled
 import com.studiotab.engine.StreamResampler
@@ -37,10 +39,12 @@ class AudioDecoder(private val context: Context) {
         }
     }
 
-    fun decode(uri: Uri, outFile: File, onProgress: (Float) -> Unit, isCancelled: () -> Boolean, preferFloat: Boolean = false): Result {
+    fun decode(uri: Uri, outFile: File, onProgress: (Float) -> Unit, isCancelled: () -> Boolean, preferFloat: Boolean = false, pcm16: Boolean = false): Result {
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
-        val writer = FloatPcmWriter(outFile)
+        // Pour le lecteur on garde du 16 bits (2 fois plus léger) ; pour le modèle d'IA, des flottants.
+        val writer: StemSink = if (pcm16) Pcm16Writer(outFile) else FloatPcmWriter(outFile)
+        var framesWritten = 0L
         try {
             extractor.setDataSource(context, uri, null)
             var track = -1
@@ -88,6 +92,7 @@ class AudioDecoder(private val context: Context) {
                         if (a > peak) peak = a
                     }
                     writer.write(outL.data, outR.data, n)
+                    framesWritten += n
                     outL.size = 0
                     outR.size = 0
                 }
@@ -154,8 +159,8 @@ class AudioDecoder(private val context: Context) {
             resR?.finish { a, c -> outR.append(a, c) }
             flushPairs()
 
-            if (writer.frames == 0L) throw IOException("Le fichier ne contient aucun son décodable.")
-            return Result(writer.frames, rate, channels, peak, invalid, encoding == AudioFormat.ENCODING_PCM_FLOAT)
+            if (framesWritten == 0L) throw IOException("Le fichier ne contient aucun son décodable.")
+            return Result(framesWritten, rate, channels, peak, invalid, encoding == AudioFormat.ENCODING_PCM_FLOAT)
         } finally {
             try { codec?.stop() } catch (_: Exception) {}
             try { codec?.release() } catch (_: Exception) {}

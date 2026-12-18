@@ -5,6 +5,7 @@ import java.io.Closeable
 import java.io.File
 import java.io.FileOutputStream
 import java.io.RandomAccessFile
+import java.nio.channels.FileChannel
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -58,13 +59,13 @@ class FloatPcmFile(private val file: File) : PcmSource, Closeable {
 }
 
 /** Écrit un fichier float32 stéréo entrelacé. */
-class FloatPcmWriter(file: File) : Closeable {
+class FloatPcmWriter(file: File) : StemSink {
     private val out = BufferedOutputStream(FileOutputStream(file), 1 shl 18)
     private var buffer = ByteArray(0)
     var frames = 0L
         private set
 
-    fun write(left: FloatArray, right: FloatArray, count: Int) {
+    override fun write(left: FloatArray, right: FloatArray, count: Int) {
         if (count <= 0) return
         val bytes = count * FloatPcmFile.BYTES_PER_FRAME
         if (buffer.size < bytes) buffer = ByteArray(bytes)
@@ -114,4 +115,36 @@ class Pcm16Writer(val file: File) : StemSink {
     companion object {
         const val BYTES_PER_FRAME = 4
     }
+}
+
+/**
+ * Fichier PCM 16 bits stéréo lu par accès direct (projeté en mémoire : ne pèse pas sur le tas Java).
+ * Au-delà de la fin, et avant le début, on lit du silence.
+ */
+class Pcm16File(file: File) : PcmSource, Closeable {
+    private val raf = RandomAccessFile(file, "r")
+    override val frames: Long = file.length() / Pcm16Writer.BYTES_PER_FRAME
+    private val shorts = if (frames > 0) {
+        raf.channel.map(FileChannel.MapMode.READ_ONLY, 0, frames * Pcm16Writer.BYTES_PER_FRAME)
+            .order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+    } else {
+        null
+    }
+
+    override fun read(start: Long, count: Int, left: FloatArray, right: FloatArray) {
+        val k = 1f / 32768f
+        for (i in 0 until count) {
+            val f = start + i
+            if (shorts == null || f < 0 || f >= frames) {
+                left[i] = 0f
+                right[i] = 0f
+            } else {
+                val p = (f * 2).toInt()
+                left[i] = shorts.get(p) * k
+                right[i] = shorts.get(p + 1) * k
+            }
+        }
+    }
+
+    override fun close() = raf.close()
 }

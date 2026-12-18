@@ -66,5 +66,6 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_OPEN = "open"
         const val OPEN_LIBRARY = "library"
         const val OPEN_INBOX = "inbox"
+        const val OPEN_PLAYER = "player"
     }
 }

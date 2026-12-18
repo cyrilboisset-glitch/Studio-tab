@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Lecteur multipiste : lecture gardée en vie par un service de premier plan. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- Internet : utilisé UNIQUEMENT par le bouton « Mise à jour » (Réglages), jamais pour les fichiers audio. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Installer la nouvelle version de l'appli par-dessus l'ancienne. -->
@@ -52,6 +54,11 @@
             android:name=".separation.SeparationService"
             android:exported="false"
             android:foregroundServiceType="mediaProcessing" />
+
+        <service
+            android:name=".player.PlayerService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
 
         <receiver
             android:name=".separation.SeparationCancelReceiver"

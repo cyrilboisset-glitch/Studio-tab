@@ -1,6 +1,7 @@
 package com.studiotab.app.data.settings
 
 import android.content.Context
+import com.studiotab.app.domain.MixSettings
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -53,6 +54,7 @@ class SettingsRepository(private val context: Context) {
         val INITIAL = booleanPreferencesKey("initial_scan_done")
         val THREADS = intPreferencesKey("separation_threads")
         const val RUN_PREFIX = "run_"
+        const val MIX_PREFIX = "mix_"
     }
 
     val data: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -96,6 +98,21 @@ class SettingsRepository(private val context: Context) {
         val value = it[old] ?: return@edit
         it.remove(old)
         it[stringPreferencesKey(Keys.RUN_PREFIX + newName)] = value
+    }
+
+    /** Dernier réglage du mélange d'un morceau (volumes, muet, solo, vitesse). */
+    suspend fun loadMix(baseName: String, count: Int): MixSettings? =
+        context.dataStore.data.first()[stringPreferencesKey(Keys.MIX_PREFIX + baseName)]?.let { MixSettings.decode(it, count) }
+
+    suspend fun saveMix(baseName: String, mix: MixSettings) = context.dataStore.edit {
+        it[stringPreferencesKey(Keys.MIX_PREFIX + baseName)] = mix.encode()
+    }
+
+    suspend fun moveMix(oldName: String, newName: String) = context.dataStore.edit {
+        val old = stringPreferencesKey(Keys.MIX_PREFIX + oldName)
+        val value = it[old] ?: return@edit
+        it.remove(old)
+        it[stringPreferencesKey(Keys.MIX_PREFIX + newName)] = value
     }
 
     suspend fun setSeparationThreads(value: Int) = context.dataStore.edit { it[Keys.THREADS] = value.coerceIn(1, 8) }

@@ -220,6 +220,7 @@ fun SongScreen(
     onRename: () -> Unit,
     onSeparate: () -> Unit,
     onCancelSeparation: () -> Unit,
+    onOpenPlayer: () -> Unit,
 ) {
     var confirmSeparate by remember { mutableStateOf(false) }
     Scaffold(
@@ -264,6 +265,9 @@ fun SongScreen(
                 OutlinedButton(onClick = { onOpenFolder(FolderKind.TABS) }, modifier = Modifier.weight(1f)) { Text("Tablatures") }
             }
 
+            if (song.hasStems && !separation.active) {
+                Button(onClick = onOpenPlayer, modifier = Modifier.fillMaxWidth()) { Text("Ouvrir le lecteur (backing track)") }
+            }
             SeparationCard(song, separation, onAsk = { confirmSeparate = true }, onCancel = onCancelSeparation)
             if (confirmSeparate) {
                 AlertDialog(

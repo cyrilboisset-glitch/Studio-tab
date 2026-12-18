@@ -3,8 +3,26 @@
 Appli Android (Kotlin + Jetpack Compose) 100 % hors ligne : sépare un morceau en pistes, crée des backing tracks,
 génère des tablatures et règle un NUX Mighty Plug Pro. Cible : Xiaomi 14T, Android 16.
 
-**État : phase 2 sur 6 — séparation des pistes.** Les phases suivantes (lecteur multipiste, tablatures, Bluetooth,
-analyse du son) ne sont pas encore codées.
+**État : phase 3 sur 6 — lecteur multipiste.** Les phases suivantes (tablatures, Bluetooth, analyse du son)
+ne sont pas encore codées.
+
+## Phase 3 : lecteur multipiste (backing track)
+
+Fiche d'un morceau dont les pistes sont prêtes › **Ouvrir le lecteur**.
+
+- **6 pistes synchronisées**, avec pour chacune un curseur de volume, **M** (muet) et **S** (solo). Un solo isole la piste ;
+  sinon seules les pistes coupées sont retirées. Les changements se font en fondu (pas de claquement).
+- **Vitesse de 50 % à 125 %** sans changer la hauteur des notes. Algorithme **WSOLA** écrit en Kotlin (pas de bibliothèque
+  native) : l'étirement est appliqué une seule fois sur le mélange, donc les pistes restent parfaitement synchrones.
+  La qualité est correcte pour travailler un passage ; elle baisse un peu en dessous de 75 %, surtout sur la batterie.
+- **Boucle A-B** : « A ici » au début du passage, « B ici » à la fin. Le retour de B vers A est continu, même au ralenti.
+- **Lecture en arrière-plan** : service de premier plan, notification avec Lecture/Pause et Arrêter, commandes sur l'écran
+  verrouillé et au casque Bluetooth. Le son se coupe si le casque est débranché. Libération automatique après 15 min de pause.
+- **Export du mix** dans `3 Backing tracks` : « Artiste - Titre - sans basse.m4a », « … - solo guitare.m4a »,
+  « … - complet.m4a » ou « … - mix.m4a ». Format **M4A/AAC 256 kb/s** (Android n'a pas d'encodeur MP3), à vitesse normale.
+- **Dernier réglage mémorisé** pour chaque morceau (volumes, muets, solos, vitesse).
+- À la première ouverture d'un morceau, les 6 pistes sont décodées en fichiers de travail dans le cache de l'appli
+  (≈ 40 Mo par minute de musique pour les 6 pistes) ; les ouvertures suivantes sont immédiates. Seul le dernier morceau ouvert est gardé.
 
 ## Mise à jour depuis l'appli
 
