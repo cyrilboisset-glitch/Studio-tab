@@ -16,6 +16,7 @@ class OrtChunkRunner(
     modelPath: String,
     threads: Int,
     private val segment: Int = Htdemucs.SEGMENT,
+    optimization: OrtSession.SessionOptions.OptLevel = OrtSession.SessionOptions.OptLevel.ALL_OPT,
 ) : ChunkRunner, Closeable {
 
     private val env: OrtEnvironment = OrtEnvironment.getEnvironment()
@@ -29,7 +30,7 @@ class OrtChunkRunner(
         try {
             options.setIntraOpNumThreads(threads)
             options.setInterOpNumThreads(1)
-            options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+            options.setOptimizationLevel(optimization)
             session = env.createSession(modelPath, options)
         } finally {
             options.close()

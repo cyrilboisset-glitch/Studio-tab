@@ -21,7 +21,8 @@ import java.nio.ByteOrder
  */
 class AudioDecoder(private val context: Context) {
 
-    class Result(val frames: Long, val sourceRate: Int, val sourceChannels: Int) {
+    /** [peak] : plus forte valeur absolue décodée (0 = silence total) ; [floatOutput] : le décodeur a rendu des flottants. */
+    class Result(val frames: Long, val sourceRate: Int, val sourceChannels: Int, val peak: Float, val floatOutput: Boolean) {
         val durationMs: Long get() = frames * 1000 / Htdemucs.SAMPLE_RATE
     }
 
@@ -36,7 +37,7 @@ class AudioDecoder(private val context: Context) {
         }
     }
 
-    fun decode(uri: Uri, outFile: File, onProgress: (Float) -> Unit, isCancelled: () -> Boolean): Result {
+    fun decode(uri: Uri, outFile: File, onProgress: (Float) -> Unit, isCancelled: () -> Boolean, preferFloat: Boolean = true): Result {
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
         val writer = FloatPcmWriter(outFile)
@@ -56,7 +57,7 @@ class AudioDecoder(private val context: Context) {
             val mime = inFormat.getString(MediaFormat.KEY_MIME)!!
             val durationUs = if (inFormat.containsKey(MediaFormat.KEY_DURATION)) inFormat.getLong(MediaFormat.KEY_DURATION) else 0L
 
-            codec = createStartedDecoder(mime, inFormat)
+            codec = createStartedDecoder(mime, inFormat, preferFloat)
 
             var rate = inFormat.intOr(MediaFormat.KEY_SAMPLE_RATE, Htdemucs.SAMPLE_RATE)
             var channels = inFormat.intOr(MediaFormat.KEY_CHANNEL_COUNT, 2)
@@ -69,9 +70,14 @@ class AudioDecoder(private val context: Context) {
             var inL = FloatArray(0)
             var inR = FloatArray(0)
 
+            var peak = 0f
             fun flushPairs() {
                 val n = minOf(outL.size, outR.size)
                 if (n > 0) {
+                    for (i in 0 until n) {
+                        val a = maxOf(kotlin.math.abs(outL.data[i]), kotlin.math.abs(outR.data[i]))
+                        if (a > peak) peak = a
+                    }
                     writer.write(outL.data, outR.data, n)
                     outL.size = 0
                     outR.size = 0
@@ -140,7 +146,7 @@ class AudioDecoder(private val context: Context) {
             flushPairs()
 
             if (writer.frames == 0L) throw IOException("Le fichier ne contient aucun son décodable.")
-            return Result(writer.frames, rate, channels)
+            return Result(writer.frames, rate, channels, peak, encoding == AudioFormat.ENCODING_PCM_FLOAT)
         } finally {
             try { codec?.stop() } catch (_: Exception) {}
             try { codec?.release() } catch (_: Exception) {}
@@ -150,8 +156,8 @@ class AudioDecoder(private val context: Context) {
     }
 
     /** Demande une sortie en flottants ; si le décodeur refuse, on retombe sur le 16 bits par défaut. */
-    private fun createStartedDecoder(mime: String, inFormat: MediaFormat): MediaCodec {
-        try {
+    private fun createStartedDecoder(mime: String, inFormat: MediaFormat, preferFloat: Boolean): MediaCodec {
+        if (preferFloat) try {
             val format = MediaFormat(inFormat)
             format.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_FLOAT)
             val c = MediaCodec.createDecoderByType(mime)

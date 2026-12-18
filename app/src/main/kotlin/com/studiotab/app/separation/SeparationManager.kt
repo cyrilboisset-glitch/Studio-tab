@@ -17,6 +17,8 @@ import com.studiotab.app.domain.Naming
 import com.studiotab.app.work.Notifier
 import com.studiotab.engine.FloatPcmFile
 import com.studiotab.engine.Htdemucs
+import ai.onnxruntime.OrtSession
+import com.studiotab.engine.FallbackChunkRunner
 import com.studiotab.engine.OrtChunkRunner
 import com.studiotab.engine.Pcm16Writer
 import com.studiotab.engine.SeparationCancelled
@@ -139,7 +141,21 @@ class SeparationManager(
 
             // 1. Décodage vers du float32 stéréo 44,1 kHz.
             val inputFile = File(work, "input.f32")
-            val decoded = decoder.decode(Uri.parse(entity.sourceUri), inputFile, { report(Stage.DECODE, it * 0.08f) }, cancelled)
+            val sourceUri = Uri.parse(entity.sourceUri)
+            var decoded = decoder.decode(sourceUri, inputFile, { report(Stage.DECODE, it * 0.08f) }, cancelled)
+            Log.i(TAG, "Décodé : ${decoded.frames} échantillons, ${decoded.sourceRate} Hz, ${decoded.sourceChannels} canaux, " +
+                "crête ${decoded.peak}, flottant=${decoded.floatOutput}")
+            if (decoded.peak < SILENT_PEAK) {
+                // Silence total : certains décodeurs rendent des zéros quand on leur demande des flottants. On réessaie en 16 bits.
+                Log.w(TAG, "Décodage muet, nouvel essai en 16 bits")
+                decoded = decoder.decode(sourceUri, inputFile, { report(Stage.DECODE, it * 0.08f) }, cancelled, preferFloat = false)
+                Log.i(TAG, "Décodé (16 bits) : crête ${decoded.peak}")
+                if (decoded.peak < SILENT_PEAK) {
+                    throw IOException(
+                        "le décodage de ce fichier ne donne que du silence (${decoded.sourceRate} Hz, ${decoded.sourceChannels} canaux)",
+                    )
+                }
+            }
             val needed = decoded.frames * BYTES_PER_FRAME_ESTIMATE
             val free = context.cacheDir.usableSpace
             if (free < needed) {
@@ -155,9 +171,17 @@ class SeparationManager(
             val writers = pcmFiles.map { Pcm16Writer(it) }
             var chunks = 0
             try {
-                val loadStart = SystemClock.elapsedRealtime()
-                OrtChunkRunner(modelFile.path, threads).use { runner ->
-                    Log.i(TAG, "Modèle chargé en ${SystemClock.elapsedRealtime() - loadStart} ms (threads=$threads)")
+                // Le premier réglage est le plus rapide ; si le modèle rend du silence ou des valeurs invalides
+                // sur ce téléphone, on retente avec des optimisations plus prudentes avant d'abandonner.
+                val candidates = listOf(
+                    "optimisation complète" to OrtSession.SessionOptions.OptLevel.ALL_OPT,
+                    "optimisation de base" to OrtSession.SessionOptions.OptLevel.BASIC_OPT,
+                    "sans optimisation" to OrtSession.SessionOptions.OptLevel.NO_OPT,
+                ).map { (name, level) ->
+                    FallbackChunkRunner.Candidate(name) { OrtChunkRunner(modelFile.path, threads, optimization = level) }
+                }
+                FallbackChunkRunner(candidates, log = { Log.w(TAG, it) }).use { runner ->
+                    Log.i(TAG, "Modèle prêt (threads=$threads)")
                     val sepStart = SystemClock.elapsedRealtime()
                     FloatPcmFile(inputFile).use { source ->
                         report(Stage.SEPARATE, 0.10f)
@@ -166,7 +190,7 @@ class SeparationManager(
                             val elapsed = SystemClock.elapsedRealtime() - sepStart
                             val eta = if (done > 0) elapsed / done * (total - done) else null
                             report(Stage.SEPARATE, 0.10f + 0.78f * done / total, eta)
-                            Log.i(TAG, "Segment $done/$total à $elapsed ms")
+                            Log.i(TAG, "Segment $done/$total à $elapsed ms (${runner.selected})")
                         }, cancelled)
                     }
                 }
@@ -234,6 +258,8 @@ class SeparationManager(
 
     private companion object {
         const val TAG = "Separation"
+        /** En dessous, le morceau décodé est considéré comme muet. */
+        const val SILENT_PEAK = 1e-5f
         const val WAKE_LOCK_MAX_MS = 3L * 60 * 60 * 1000
 
         /** Entrée float32 (8 o/échantillon) + 6 pistes PCM16 (24 o) + 6 M4A (≈ 2 o) + marge. */
