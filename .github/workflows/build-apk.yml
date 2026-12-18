@@ -26,11 +26,11 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      # Le modèle d'IA (136 Mo) est téléchargé au build, puis gardé en cache d'un build à l'autre.
+      # Les modèles d'IA (136 Mo + 230 Ko) sont téléchargés au build, puis gardé en cache d'un build à l'autre.
       - uses: actions/cache@v4
         with:
           path: ~/.cache/studiotab-models
-          key: modele-htdemucs-6s-7ce55792
+          key: modeles-htdemucs-6s-7ce55792-basic-pitch-2c3c1d14
 
       - name: Accepter les licences du SDK Android
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true

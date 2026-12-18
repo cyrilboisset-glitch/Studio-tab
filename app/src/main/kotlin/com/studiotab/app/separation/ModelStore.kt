@@ -10,15 +10,21 @@ import java.io.IOException
  */
 class ModelStore(private val context: Context) {
 
-    fun ensure(onProgress: (Float) -> Unit = {}): File {
-        val dir = File(context.filesDir, "models").apply { mkdirs() }
-        val target = File(dir, FILE_NAME)
-        if (target.exists() && target.length() == EXPECTED_SIZE) return target
+    /** Modèle de séparation des pistes (htdemucs_6s). */
+    fun ensure(onProgress: (Float) -> Unit = {}): File = copyAsset(FILE_NAME, EXPECTED_SIZE, onProgress)
 
-        val temp = File(dir, "$FILE_NAME.part")
+    /** Modèle de transcription des notes (Basic Pitch de Spotify). */
+    fun ensureNotes(): File = copyAsset(NOTES_FILE_NAME, NOTES_SIZE) {}
+
+    private fun copyAsset(fileName: String, expectedSize: Long, onProgress: (Float) -> Unit): File {
+        val dir = File(context.filesDir, "models").apply { mkdirs() }
+        val target = File(dir, fileName)
+        if (target.exists() && target.length() == expectedSize) return target
+
+        val temp = File(dir, "$fileName.part")
         try {
             val input = try {
-                context.assets.open("models/$FILE_NAME")
+                context.assets.open("models/$fileName")
             } catch (e: IOException) {
                 throw IOException("Le modèle d'IA est absent de cet APK. Réinstallez la dernière version depuis GitHub.", e)
             }
@@ -31,12 +37,12 @@ class ModelStore(private val context: Context) {
                         if (n < 0) break
                         o.write(buffer, 0, n)
                         copied += n
-                        onProgress((copied.toFloat() / EXPECTED_SIZE).coerceIn(0f, 1f))
+                        onProgress((copied.toFloat() / expectedSize).coerceIn(0f, 1f))
                     }
                 }
             }
-            if (temp.length() != EXPECTED_SIZE) {
-                throw IOException("Modèle d'IA incomplet (${temp.length()} octets au lieu de $EXPECTED_SIZE).")
+            if (temp.length() != expectedSize) {
+                throw IOException("Modèle d'IA incomplet (${temp.length()} octets au lieu de $expectedSize).")
             }
             if (!temp.renameTo(target)) throw IOException("Impossible d'installer le modèle d'IA.")
         } finally {
@@ -48,5 +54,7 @@ class ModelStore(private val context: Context) {
     companion object {
         const val FILE_NAME = "htdemucs_6s_fp16weights.onnx"
         const val EXPECTED_SIZE = 136_428_532L
+        const val NOTES_FILE_NAME = "nmp.onnx"
+        const val NOTES_SIZE = 230_444L
     }
 }

@@ -8,14 +8,28 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// ── Modèle d'IA htdemucs_6s (MIT d'après sa fiche), embarqué dans l'APK ──────────────────────────────
-// Téléchargé une seule fois au moment de la compilation (jamais sur le téléphone), à une révision précise
-// et vérifié par empreinte SHA-256. Mis en cache dans ~/.cache/studiotab-models.
-val modelFileName = "htdemucs_6s_fp16weights.onnx"
-val modelRevision = "49df9b6989cf2150840ea65b0bef77a2e471b678"
-val modelSha256 = "7ce55792e2231c93fbf92de95f5fd5b3a5e6c89f7db690dfd693e8f1dce56869"
-val modelUrl = "https://huggingface.co/StemSplitio/htdemucs-6s-onnx/resolve/$modelRevision/$modelFileName"
-val modelCache = File(System.getProperty("user.home"), ".cache/studiotab-models/$modelFileName")
+// ── Modèles d'IA embarqués dans l'APK ───────────────────────────────────────────────────────────────
+//  • htdemucs_6s (séparation des pistes, MIT d'après sa fiche) ;
+//  • Basic Pitch de Spotify (transcription des notes, Apache 2.0), 230 Ko.
+// Téléchargés une seule fois au moment de la compilation (jamais sur le téléphone), à une révision précise
+// et vérifiés par empreinte SHA-256. Mis en cache dans ~/.cache/studiotab-models.
+class EmbeddedModel(val fileName: String, val url: String, val sha256: String, val label: String)
+
+val embeddedModels = listOf(
+    EmbeddedModel(
+        fileName = "htdemucs_6s_fp16weights.onnx",
+        url = "https://huggingface.co/StemSplitio/htdemucs-6s-onnx/resolve/49df9b6989cf2150840ea65b0bef77a2e471b678/htdemucs_6s_fp16weights.onnx",
+        sha256 = "7ce55792e2231c93fbf92de95f5fd5b3a5e6c89f7db690dfd693e8f1dce56869",
+        label = "séparation des pistes, 136 Mo",
+    ),
+    EmbeddedModel(
+        fileName = "nmp.onnx",
+        url = "https://huggingface.co/daserge/basic-pitch-onnx/resolve/2633e680fb5a1c551cee4905410115b6715862f6/nmp.onnx",
+        sha256 = "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+        label = "transcription des notes, 230 Ko",
+    ),
+)
+val modelCacheDir = File(System.getProperty("user.home"), ".cache/studiotab-models")
 val modelAssetsDir = layout.buildDirectory.dir("generated/modelAssets")
 
 fun sha256Of(file: File): String {
@@ -35,17 +49,20 @@ val downloadModel = tasks.register("downloadModel") {
     val assetsDir = modelAssetsDir
     outputs.dir(assetsDir)
     doLast {
-        if (!modelCache.exists() || sha256Of(modelCache) != modelSha256) {
-            modelCache.parentFile.mkdirs()
-            val part = File(modelCache.parentFile, "$modelFileName.part")
-            logger.lifecycle("Téléchargement du modèle d'IA (136 Mo) : $modelUrl")
-            URI(modelUrl).toURL().openStream().use { input -> part.outputStream().use { input.copyTo(it) } }
-            check(sha256Of(part) == modelSha256) { "Empreinte SHA-256 du modèle incorrecte : fichier corrompu ou modifié." }
-            part.renameTo(modelCache)
+        for (model in embeddedModels) {
+            val cached = File(modelCacheDir, model.fileName)
+            if (!cached.exists() || sha256Of(cached) != model.sha256) {
+                cached.parentFile.mkdirs()
+                val part = File(cached.parentFile, "${model.fileName}.part")
+                logger.lifecycle("Téléchargement du modèle d'IA (${model.label}) : ${model.url}")
+                URI(model.url).toURL().openStream().use { input -> part.outputStream().use { input.copyTo(it) } }
+                check(sha256Of(part) == model.sha256) { "Empreinte SHA-256 incorrecte pour ${model.fileName} : fichier corrompu ou modifié." }
+                part.renameTo(cached)
+            }
+            val target = File(assetsDir.get().asFile, "models/${model.fileName}")
+            target.parentFile.mkdirs()
+            if (!target.exists() || target.length() != cached.length()) cached.copyTo(target, overwrite = true)
         }
-        val target = File(assetsDir.get().asFile, "models/$modelFileName")
-        target.parentFile.mkdirs()
-        if (!target.exists() || target.length() != modelCache.length()) modelCache.copyTo(target, overwrite = true)
     }
 }
 
@@ -66,7 +83,7 @@ android {
         targetSdk = 36
         // Le numéro de build GitHub fait monter la version : chaque APK s'installe par-dessus le précédent.
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "0.3.0-phase3"
+        versionName = "0.4.0-phase4"
 
         // Où l'appli cherche sa mise à jour : la release que GitHub Actions republie à chaque envoi sur la branche.
         val repo = System.getenv("GITHUB_REPOSITORY") ?: "cyrilboisset-glitch/Studio-tab"

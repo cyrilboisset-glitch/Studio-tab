@@ -18,6 +18,10 @@ import com.studiotab.app.data.settings.AppSettings
 import com.studiotab.app.data.settings.SeparationRun
 import com.studiotab.app.separation.SeparationManager
 import com.studiotab.app.separation.SeparationService
+import com.studiotab.app.tabs.TabManager
+import com.studiotab.app.tabs.TabService
+import com.studiotab.engine.Instrument
+import com.studiotab.engine.Sensitivity
 import com.studiotab.app.update.UpdateInfo
 import com.studiotab.app.update.UpdateState
 import com.studiotab.app.data.storage.SafFolder
@@ -70,6 +74,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Lecteur multipiste (vit autant que l'appli, pas que l'écran). */
     val player = container.player
+    val tabs = container.tabs
+    val tabStatus: StateFlow<TabManager.Status> = container.tabs.status
+    val tabQueue: StateFlow<List<Pair<String, Instrument>>> = container.tabs.queued
+    val tabFailures: StateFlow<Map<String, String>> = container.tabs.failures
 
     val updateState: StateFlow<UpdateState> = container.updater.state
     fun checkUpdate() = container.updater.check()
@@ -333,6 +341,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { container.settings.setSeparationThreads(value) }
     }
 
+    // ───────────────────────── Tablatures ─────────────────────────
+
+    /** Met la transcription en file d'attente et démarre le service de premier plan. */
+    fun transcribe(base: String, instrument: Instrument) {
+        if (!container.tabs.enqueue(base, instrument)) return
+        ContextCompat.startForegroundService(getApplication(), Intent(getApplication(), TabService::class.java))
+    }
+
+    fun cancelTabs() = container.tabs.cancelAll()
+
     // ───────────────────────── Chansons ─────────────────────────
 
     fun renameSong(oldBase: String, artist: String, title: String, onDone: (String) -> Unit) {
@@ -342,6 +360,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 container.settings.moveRun(oldBase, newBase)
                 container.settings.moveMix(oldBase, newBase)
                 container.player.unloadIf(oldBase)
+                container.tabs.rename(oldBase, newBase)
                 requestRefresh()
                 onDone(newBase)
             } catch (e: AlreadyExistsException) {

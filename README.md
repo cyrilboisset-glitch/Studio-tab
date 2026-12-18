@@ -3,8 +3,31 @@
 Appli Android (Kotlin + Jetpack Compose) 100 % hors ligne : sépare un morceau en pistes, crée des backing tracks,
 génère des tablatures et règle un NUX Mighty Plug Pro. Cible : Xiaomi 14T, Android 16.
 
-**État : phase 3 sur 6 — lecteur multipiste.** Les phases suivantes (tablatures, Bluetooth, analyse du son)
+**État : phase 4 sur 6 — tablatures (basse et guitare).** Les phases suivantes (Bluetooth, analyse du son)
 ne sont pas encore codées.
+
+## Phase 4 : tablatures
+
+Fiche d'un morceau dont les pistes sont prêtes › **Tablatures (basse, guitare)**.
+
+- **Transcription** de la piste basse ou guitare avec **Basic Pitch** (Spotify, licence Apache 2.0, 230 Ko, embarqué dans
+  l'APK, ONNX Runtime). Le calcul se fait sur le téléphone, en service de premier plan avec une notification.
+- **Nettoyage** : notes trop courtes ou trop faibles retirées ; basse monophonique (une note à la fois) ; harmoniques
+  parasites (octave, douzième) supprimées. Trois réglages de sensibilité (« Moins de notes », « Équilibré », « Plus de notes »),
+  qui ne refont pas le calcul du modèle.
+- **Tempo** estimé une fois par morceau, sur la batterie séparée (mesure en 4/4, tempo constant). Réglable : ÷2, ×2, ±0,5,
+  et décalage du « 1 » d'un temps si les barres de mesure tombent au mauvais endroit.
+- **Placement sur le manche** par programmation dynamique (Viterbi) : minimise les déplacements de la main, évite les
+  écarts excessifs dans un accord, privilégie les positions basses. Accords pour la guitare. Accordages : basse standard,
+  drop D, demi-ton plus bas, 5 cordes ; guitare standard, drop D, demi-ton plus bas, ton plus bas, DADGAD.
+- **Fichiers** dans `4 Tablatures/Artiste - Titre/` : `basse.txt`, `guitare.txt` (tablature ASCII), `basse.musicxml`,
+  `guitare.musicxml` (MuseScore, TuxGuitar) et `notes.mid` (une piste par instrument transcrit). Réécrits automatiquement
+  quand on change l'accordage, la sensibilité ou le tempo.
+- **Affichage** une mesure par ligne, avec défilement synchronisé sur le lecteur (repère ▼, mesure en cours surlignée) :
+  toucher une mesure y envoie la lecture.
+- **Limites** : première version à corriger, surtout pour la guitare ; tempo constant ; pas de reconnaissance des
+  techniques (slides, bends, liés) ; le rythme est calé sur des doubles-croches.
+- Les sorties du modèle sont gardées dans le stockage privé de l'appli (`files/tabs/`, ~1,8 Mo par minute et par instrument).
 
 ## Phase 3 : lecteur multipiste (backing track)
 

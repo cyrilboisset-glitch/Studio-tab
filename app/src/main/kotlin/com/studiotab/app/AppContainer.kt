@@ -13,6 +13,7 @@ import com.studiotab.app.data.storage.Saf
 import com.studiotab.app.data.storage.StorageRepository
 import com.studiotab.app.player.PlayerController
 import com.studiotab.app.separation.SeparationManager
+import com.studiotab.app.tabs.TabManager
 import com.studiotab.app.update.Updater
 import com.studiotab.app.work.Notifier
 import com.studiotab.app.work.Watchers
@@ -31,6 +32,7 @@ class AppContainer(context: Context) {
     val importer = Importer(context, metadata)
     val notifier = Notifier(context, settings)
     val separation = SeparationManager(context, settings, storage, saf, library, songDao, notifier)
+    val tabs = TabManager(context, storage, saf, library, songDao, notifier)
     val updater = Updater(context)
     val player = PlayerController(context, settings, storage, saf, songDao)
 

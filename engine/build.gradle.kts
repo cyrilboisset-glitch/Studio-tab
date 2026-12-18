@@ -32,5 +32,9 @@ tasks.test {
         "stemModelPath",
         "${System.getProperty("user.home")}/.cache/studiotab-models/htdemucs_6s_fp16weights.onnx",
     )
+    systemProperty(
+        "notesModelPath",
+        "${System.getProperty("user.home")}/.cache/studiotab-models/nmp.onnx",
+    )
     testLogging { showStandardStreams = true }
 }

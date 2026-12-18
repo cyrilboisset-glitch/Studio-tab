@@ -56,6 +56,11 @@
             android:foregroundServiceType="mediaProcessing" />
 
         <service
+            android:name=".tabs.TabService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProcessing" />
+
+        <service
             android:name=".player.PlayerService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
