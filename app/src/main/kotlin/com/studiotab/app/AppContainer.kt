@@ -2,6 +2,7 @@ package com.studiotab.app
 
 import android.app.Application
 import android.content.Context
+import com.studiotab.app.analysis.AnalysisController
 import com.studiotab.app.data.importing.Importer
 import com.studiotab.app.data.inbox.InboxRepository
 import com.studiotab.app.data.library.AppDatabase
@@ -36,6 +37,7 @@ class AppContainer(context: Context) {
     val updater = Updater(context)
     val player = PlayerController(context, settings, storage, saf, songDao)
     val plugPro = PlugProController(PlugProLink(context), settings)
+    val analysis = AnalysisController(context, storage, saf)
 
     /** Vrai quand l'appli est à l'écran : on n'envoie alors pas de notification. */
     @Volatile

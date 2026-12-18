@@ -6,7 +6,12 @@
 package com.studiotab.engine.plugpro
 
 /** Façon d'afficher et de convertir la valeur brute (0..100 sur le fil) d'un réglage. */
-enum class ParamKind { PERCENT, DB12, DB15, LOWFREQ, HIGHFREQ, TEMPO, SWITCH }
+enum class ParamKind {
+    PERCENT, DB12, DB15, LOWFREQ, HIGHFREQ, SWITCH,
+
+    /** Temps de delay : la valeur 0..100 se convertit en durée par une table propre à chaque delay. */
+    TEMPO, TEMPO_ANALOG, TEMPO_TAPE, TEMPO_MOD,
+}
 
 class ParamDef(
     val name: String,
@@ -728,7 +733,7 @@ object PlugProCatalog {
         ModuleDef("delay", "Delay", 7, listOf(
             EffectDef("Analog", 1, null, listOf(
                 ParamDef("Intensity", 63, 55, ParamKind.PERCENT, 52),
-                ParamDef("Rate", 61, 53, ParamKind.TEMPO, 34),
+                ParamDef("Rate", 61, 53, ParamKind.TEMPO_ANALOG, 34),
                 ParamDef("Echo", 62, 54, ParamKind.PERCENT, 45),
             ), -1),
             EffectDef("Digital Delay", 2, null, listOf(
@@ -738,13 +743,13 @@ object PlugProCatalog {
             ), -1),
             EffectDef("Modulation", 3, null, listOf(
                 ParamDef("Level", 62, 54, ParamKind.PERCENT, 68),
-                ParamDef("Time", 61, 53, ParamKind.TEMPO, 49),
+                ParamDef("Time", 61, 53, ParamKind.TEMPO_MOD, 49),
                 ParamDef("Repeat", 64, 56, ParamKind.PERCENT, 48),
                 ParamDef("Mod", 63, 55, ParamKind.PERCENT, 68),
             ), -1),
             EffectDef("Tape Echo", 4, null, listOf(
                 ParamDef("Level", 62, 54, ParamKind.PERCENT, 43),
-                ParamDef("Time", 61, 53, ParamKind.TEMPO, 61),
+                ParamDef("Time", 61, 53, ParamKind.TEMPO_TAPE, 61),
                 ParamDef("Repeat", 63, 55, ParamKind.PERCENT, 56),
             ), -1),
             EffectDef("Pan Delay", 5, null, listOf(

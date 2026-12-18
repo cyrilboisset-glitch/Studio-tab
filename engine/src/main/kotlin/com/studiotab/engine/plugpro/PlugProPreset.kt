@@ -155,17 +155,53 @@ class SaveGuard(val reservedSlot: Int) {
 // ---------------------------------------------------------------------- conversions et libellés
 
 object PlugProValues {
-    /** Valeur « humaine » (dB, Hz…) d'une valeur brute, quand elle existe. */
+    // Durées de delay en secondes aux positions 0, 25, 50, 75 et 100 du curseur (tables de Mightier Amp).
+    private val TEMPO_TABLE = doubleArrayOf(.07972789115646259, .16124716553287982, .5031292517006802, .7398412698412699, .9902292)
+    private val TEMPO_TABLE_ANALOG = doubleArrayOf(0.0402708333333333, 0.1602916666666667, 0.2803125, 0.3307291666666667, 0.4007708333333333)
+    private val TEMPO_TABLE_TAPE = doubleArrayOf(0.0533125, 0.1883125, 0.3980416666666667, 0.4881458333333333, 0.5459375)
+    private val TEMPO_TABLE_MOD = doubleArrayOf(0.01825, 0.198292, 0.5982083, 1.0399583, 1.1918125)
+
+    private fun tempoTable(kind: ParamKind): DoubleArray? = when (kind) {
+        ParamKind.TEMPO -> TEMPO_TABLE
+        ParamKind.TEMPO_ANALOG -> TEMPO_TABLE_ANALOG
+        ParamKind.TEMPO_TAPE -> TEMPO_TABLE_TAPE
+        ParamKind.TEMPO_MOD -> TEMPO_TABLE_MOD
+        else -> null
+    }
+
+    /** Durée de delay (secondes) correspondant à la position [wire] du curseur. */
+    fun delaySeconds(kind: ParamKind, wire: Int): Double {
+        val t = tempoTable(kind) ?: return wire.toDouble()
+        val x = wire.coerceIn(0, 100) / 25.0
+        val lo = x.toInt().coerceAtMost(3)
+        val frac = x - lo
+        return t[lo] * (1 - frac) + t[lo + 1] * frac
+    }
+
+    /** Position du curseur (0..100) qui donne le plus près possible la durée [seconds], et la durée réellement obtenue. */
+    fun delayWireFor(kind: ParamKind, seconds: Double): Int {
+        val t = tempoTable(kind) ?: return 50
+        if (seconds <= t[0]) return 0
+        if (seconds >= t[4]) return 100
+        var seg = 0
+        while (seg < 3 && seconds > t[seg + 1]) seg++
+        return (25 * (seg + (seconds - t[seg]) / (t[seg + 1] - t[seg]))).roundToInt().coerceIn(0, 100)
+    }
+
+    /** Valeur « humaine » (dB, Hz, secondes…) d'une valeur brute, quand elle existe. */
     fun toHuman(kind: ParamKind, wire: Int): Double = when (kind) {
         ParamKind.DB12 -> wire / 100.0 * 24 - 12
         ParamKind.DB15 -> wire / 100.0 * 30 - 15
         ParamKind.LOWFREQ -> wire / 100.0 * 280 + 20
         ParamKind.HIGHFREQ -> 10.0.pow(log10(5000.0) + (log10(20000.0) - log10(5000.0)) * (wire / 100.0))
+        ParamKind.TEMPO, ParamKind.TEMPO_ANALOG, ParamKind.TEMPO_TAPE, ParamKind.TEMPO_MOD -> delaySeconds(kind, wire)
         else -> wire.toDouble()
     }
 
     fun label(p: ParamDef, wire: Int): String = when (p.kind) {
-        ParamKind.PERCENT, ParamKind.TEMPO -> "$wire"
+        ParamKind.PERCENT -> "$wire"
+        ParamKind.TEMPO, ParamKind.TEMPO_ANALOG, ParamKind.TEMPO_TAPE, ParamKind.TEMPO_MOD ->
+            "${(delaySeconds(p.kind, wire) * 1000).roundToInt()} ms"
         ParamKind.DB12, ParamKind.DB15 -> "%+.1f dB".format(java.util.Locale.FRANCE, toHuman(p.kind, wire))
         ParamKind.LOWFREQ -> "${toHuman(p.kind, wire).roundToInt()} Hz"
         ParamKind.HIGHFREQ -> {

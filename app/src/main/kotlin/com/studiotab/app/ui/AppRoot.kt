@@ -21,6 +21,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.studiotab.app.MainActivity
 import com.studiotab.app.MainViewModel
 import com.studiotab.app.UiEvent
+import com.studiotab.app.analysis.AnalysisPhase
+import com.studiotab.app.plugpro.PlugProLink
 import com.studiotab.app.data.Permissions
 import com.studiotab.app.data.storage.StorageRepository
 import com.studiotab.app.domain.FolderKind
@@ -32,6 +34,7 @@ private const val INBOX = "inbox"
 private const val SETTINGS = "settings"
 private const val PLAYER = "player"
 private const val PLUGPRO = "plugpro"
+private const val ANALYSIS = "analysis"
 
 @Composable
 fun AppRoot(vm: MainViewModel) {
@@ -52,10 +55,12 @@ fun AppRoot(vm: MainViewModel) {
     val playerState by vm.player.state.collectAsState()
     val plugProUi by vm.plugPro.ui.collectAsState()
     val plugProFound by vm.plugPro.found.collectAsState()
+    val analysisUi by vm.analysis.ui.collectAsState()
 
     val snackbar = remember { SnackbarHostState() }
     var screen by rememberSaveable { mutableStateOf(LIBRARY) }
     var selectedBase by rememberSaveable { mutableStateOf<String?>(null) }
+    var plugProTab by rememberSaveable { mutableStateOf(0) }
     var showRename by remember { mutableStateOf(false) }
     var folderFallback by remember { mutableStateOf<UiEvent.OpenFolder?>(null) }
 
@@ -95,7 +100,7 @@ fun AppRoot(vm: MainViewModel) {
     }
 
     BackHandler(enabled = !setupNeeded && screen != LIBRARY) {
-        screen = if (screen == PLAYER) SONG else LIBRARY
+        screen = if (screen == PLAYER || screen == ANALYSIS) SONG else LIBRARY
     }
 
     if (setupNeeded) {
@@ -129,6 +134,32 @@ fun AppRoot(vm: MainViewModel) {
                     selectedBase?.let(vm.player::load)
                     screen = PLAYER
                 },
+                onOpenAnalysis = {
+                    selectedBase?.let(vm.analysis::open)
+                    screen = ANALYSIS
+                },
+            )
+            ANALYSIS -> AnalysisScreen(
+                title = songs.firstOrNull { it.baseName == selectedBase }?.let { "${it.artist} - ${it.title}" } ?: "",
+                ui = analysisUi,
+                plugProReady = plugProUi.link is PlugProLink.State.Ready,
+                snackbar = snackbar,
+                actions = AnalysisActions(
+                    onBack = { screen = SONG },
+                    setInstrument = vm.analysis::setInstrument,
+                    analyze = vm.analysis::analyze,
+                    reset = vm.analysis::reset,
+                    sendToPlugPro = {
+                        val done = analysisUi.phase as? AnalysisPhase.Done
+                        if (done != null && plugProUi.link is PlugProLink.State.Ready) {
+                            vm.plugPro.applyDraft(done.plan.preset)
+                            plugProTab = 2
+                        } else {
+                            plugProTab = 0
+                        }
+                        screen = PLUGPRO
+                    },
+                ),
             )
             PLAYER -> PlayerScreen(
                 state = playerState,
@@ -152,6 +183,7 @@ fun AppRoot(vm: MainViewModel) {
                 ),
             )
             PLUGPRO -> PlugProScreen(
+                initialTab = plugProTab,
                 ui = plugProUi,
                 found = plugProFound,
                 lastAddress = current.plugProAddress,

@@ -113,8 +113,9 @@ fun PlugProScreen(
     lastName: String?,
     snackbar: SnackbarHostState,
     actions: PlugProActions,
+    initialTab: Int = 0,
 ) {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var tab by rememberSaveable { mutableIntStateOf(initialTab) }
     var confirmSave by remember { mutableStateOf(false) }
     val ready = ui.link is PlugProLink.State.Ready
 

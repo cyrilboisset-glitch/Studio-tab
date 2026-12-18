@@ -100,7 +100,7 @@ KIND = {
     "percentageMPPro": "PERCENT", "percentage": "PERCENT",
     "decibelMPPro": "DB12", "decibelEQ": "DB15",
     "lowFreqFormatter": "LOWFREQ", "highFreqFormatter": "HIGHFREQ",
-    "tempoPro": "TEMPO", "tempoProAnalog": "TEMPO", "tempoProTapeEcho": "TEMPO", "tempoProMod": "TEMPO",
+    "tempoPro": "TEMPO", "tempoProAnalog": "TEMPO_ANALOG", "tempoProTapeEcho": "TEMPO_TAPE", "tempoProMod": "TEMPO_MOD",
 }
 
 
@@ -182,7 +182,12 @@ w("// licence MIT : https://github.com/tuntorius/mightier_amp")
 w("package com.studiotab.engine.plugpro")
 w("")
 w("/** Façon d'afficher et de convertir la valeur brute (0..100 sur le fil) d'un réglage. */")
-w("enum class ParamKind { PERCENT, DB12, DB15, LOWFREQ, HIGHFREQ, TEMPO, SWITCH }")
+w("enum class ParamKind {")
+w("    PERCENT, DB12, DB15, LOWFREQ, HIGHFREQ, SWITCH,")
+w("")
+w("    /** Temps de delay : la valeur 0..100 se convertit en durée par une table propre à chaque delay. */")
+w("    TEMPO, TEMPO_ANALOG, TEMPO_TAPE, TEMPO_MOD,")
+w("}")
 w("")
 w("class ParamDef(")
 w("    val name: String,")

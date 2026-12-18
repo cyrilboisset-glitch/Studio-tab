@@ -3,7 +3,7 @@
 Appli Android (Kotlin + Jetpack Compose) 100 % hors ligne : sépare un morceau en pistes, crée des backing tracks,
 génère des tablatures et règle un NUX Mighty Plug Pro. Cible : Xiaomi 14T, Android 16.
 
-**État : phases 1 à 3 terminées (import, séparation des pistes, lecteur multipiste) ; phase 5 (pont Bluetooth Plug Pro) livrée, à valider sur le téléphone.**
+**État : phases 1 à 3 et 5 validées (import, séparation, lecteur multipiste, pont Bluetooth Plug Pro) ; phase 6 (analyse du son → preset) livrée, à valider à l'oreille sur le téléphone.**
 
 La transcription en tablatures (phase 4, Basic Pitch) a été **retirée** : trop imprécise (octaves douteuses sur une basse
 saturée, notes parasites, tempo à corriger). Le code reste dans l'historique git (commit `1c3e722`). Le dossier
@@ -11,7 +11,30 @@ saturée, notes parasites, tempo à corriger). Le code reste dans l'historique g
 
 Direction choisie : backing track + amplis et multi-effets, en deux temps : (1) piloter le NUX Mighty Plug Pro en
 Bluetooth (phase 5, ci-dessous) ; (2) plus tard, simuler amplis et effets dans l'appli si la latence Android le permet.
-Reste prévu : phase 6 (analyser le son d'une piste pour proposer un preset au Plug Pro).
+Phase 6 : analyser le son d'une piste pour proposer un preset au Plug Pro (ci-dessous). Reste prévu : phase 6b (boucle de
+correction par USB-C) puis simulation d'amplis dans l'appli.
+
+## Phase 6 : analyse du son et preset proposé
+
+Fiche d'un morceau séparé › **Analyser le son (guitare / basse)**. L'appli décode la piste choisie, la mesure, puis
+propose un preset du Plug Pro, expliqué ligne par ligne. Tout reste sur le téléphone.
+
+Ce qui est mesuré (méthodes simples, seuils réglés sur des signaux synthétiques aux réglages connus et sur une vraie
+basse saturée : ce sont des **estimations**, à valider à l'oreille) :
+
+- **Saturation** : pente d'extinction (dB/s) de notes isolées ; clair / crunch / saturé, avec un indice de confiance.
+- **Timbre** : spectre moyen en 4 bandes, comparé à un timbre moyen de référence (valeurs de référence estimées).
+- **Réverbération** : durée estimée à partir des arrêts nets de notes ; « non mesurable » s'il y en a trop peu.
+- **Delay** : écho repéré dans le rythme du son ; refusé si le rythme est trop régulier pour trancher.
+- **Modulation (chorus, flanger, phaser) : non détectée.** Aucun détecteur n'a pu être validé, elle reste coupée.
+
+Règles de conversion (`PresetPlanner`) : choix de l'ampli et du baffle selon la saturation et la brillance, gain, égaliseur,
+réverbération, delay, noise gate pour la guitare très saturée. Le bouton **Envoyer au Plug Pro** applique le preset en
+direct sur le preset réservé, **sans l'enregistrer** : l'enregistrement reste soumis à la confirmation de l'éditeur.
+
+Limites : une piste séparée garde des traces des autres instruments ; réverbération et delay du studio ne se distinguent
+pas toujours de ceux de la guitare ; le résultat est un son **proche, pas identique**. Le temps de delay s'affiche
+désormais en ms dans l'éditeur.
 
 ## Phase 5 : pont Bluetooth avec le NUX Mighty Plug Pro
 
