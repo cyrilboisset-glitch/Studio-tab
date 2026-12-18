@@ -221,7 +221,6 @@ fun SongScreen(
     onSeparate: () -> Unit,
     onCancelSeparation: () -> Unit,
     onOpenPlayer: () -> Unit,
-    onOpenTabs: () -> Unit,
 ) {
     var confirmSeparate by remember { mutableStateOf(false) }
     Scaffold(
@@ -263,12 +262,10 @@ fun SongScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(onClick = { onOpenFolder(FolderKind.SOURCES) }, modifier = Modifier.weight(1f)) { Text("Source") }
                 OutlinedButton(onClick = { onOpenFolder(FolderKind.STEMS) }, modifier = Modifier.weight(1f)) { Text("Pistes") }
-                OutlinedButton(onClick = { onOpenFolder(FolderKind.TABS) }, modifier = Modifier.weight(1f)) { Text("Tablatures") }
             }
 
             if (song.hasStems && !separation.active) {
                 Button(onClick = onOpenPlayer, modifier = Modifier.fillMaxWidth()) { Text("Ouvrir le lecteur (backing track)") }
-                OutlinedButton(onClick = onOpenTabs, modifier = Modifier.fillMaxWidth()) { Text("Tablatures (basse, guitare)") }
             }
             SeparationCard(song, separation, onAsk = { confirmSeparate = true }, onCancel = onCancelSeparation)
             if (confirmSeparate) {

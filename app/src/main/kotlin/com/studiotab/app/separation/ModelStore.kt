@@ -13,9 +13,6 @@ class ModelStore(private val context: Context) {
     /** Modèle de séparation des pistes (htdemucs_6s). */
     fun ensure(onProgress: (Float) -> Unit = {}): File = copyAsset(FILE_NAME, EXPECTED_SIZE, onProgress)
 
-    /** Modèle de transcription des notes (Basic Pitch de Spotify). */
-    fun ensureNotes(): File = copyAsset(NOTES_FILE_NAME, NOTES_SIZE) {}
-
     private fun copyAsset(fileName: String, expectedSize: Long, onProgress: (Float) -> Unit): File {
         val dir = File(context.filesDir, "models").apply { mkdirs() }
         val target = File(dir, fileName)
@@ -54,7 +51,5 @@ class ModelStore(private val context: Context) {
     companion object {
         const val FILE_NAME = "htdemucs_6s_fp16weights.onnx"
         const val EXPECTED_SIZE = 136_428_532L
-        const val NOTES_FILE_NAME = "nmp.onnx"
-        const val NOTES_SIZE = 230_444L
     }
 }

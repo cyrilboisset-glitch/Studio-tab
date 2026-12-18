@@ -14,7 +14,6 @@ data class Song(
     val statusLabels: List<String>
         get() = buildList {
             if (hasStems) add("Pistes prêtes")
-            if (hasTabs) add("Tablatures prêtes")
             if (isEmpty()) add("Non traitée")
         }
 }

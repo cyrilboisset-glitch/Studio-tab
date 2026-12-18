@@ -64,29 +64,6 @@ class Notifier(
             .build()
     }
 
-    /** Notification permanente du service de transcription (sans bouton : le calcul dure quelques dizaines de secondes). */
-    fun tabProgress(title: String, text: String, percent: Int, indeterminate: Boolean): Notification =
-        NotificationCompat.Builder(context, CHANNEL_SEPARATION)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(title)
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setProgress(100, percent, indeterminate)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setContentIntent(openApp(4))
-            .build()
-
-    fun tabsDone(base: String, instrument: String, processingMs: Long) {
-        if (!Permissions.hasNotifications(context)) return
-        post2(resultId(base) + 1, "Tablature prête : $instrument", "$base — traité en ${formatDuration(processingMs)}")
-    }
-
-    fun tabsFailed(base: String, message: String) {
-        if (!Permissions.hasNotifications(context)) return
-        post2(resultId(base) + 1, "Transcription impossible : $base", message)
-    }
-
     fun separationDone(base: String, processingMs: Long) {
         if (!Permissions.hasNotifications(context)) return
         post2(resultId(base), "Pistes prêtes", "$base — traité en ${formatDuration(processingMs)}")

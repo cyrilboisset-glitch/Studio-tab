@@ -13,7 +13,6 @@ import com.studiotab.app.data.storage.Saf
 import com.studiotab.app.data.storage.StorageRepository
 import com.studiotab.app.player.PlayerController
 import com.studiotab.app.separation.SeparationManager
-import com.studiotab.app.tabs.TabManager
 import com.studiotab.app.update.Updater
 import com.studiotab.app.work.Notifier
 import com.studiotab.app.work.Watchers
@@ -32,7 +31,6 @@ class AppContainer(context: Context) {
     val importer = Importer(context, metadata)
     val notifier = Notifier(context, settings)
     val separation = SeparationManager(context, settings, storage, saf, library, songDao, notifier)
-    val tabs = TabManager(context, storage, saf, library, songDao, notifier)
     val updater = Updater(context)
     val player = PlayerController(context, settings, storage, saf, songDao)
 
@@ -51,6 +49,13 @@ class StudioTabApp : Application() {
         container.notifier.createChannels()
         container.importer.purgeStaging()
         container.updater.purge()
+        removeTabsLeftovers()
         Watchers.schedule(this)
     }
+}
+
+/** La fonction « tablatures » a été retirée : on libère ce qu'elle avait gardé dans le stockage privé de l'appli. */
+private fun StudioTabApp.removeTabsLeftovers() {
+    java.io.File(filesDir, "tabs").deleteRecursively()
+    java.io.File(filesDir, "models/nmp.onnx").delete()
 }

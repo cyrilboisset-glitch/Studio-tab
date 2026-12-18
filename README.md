@@ -3,35 +3,13 @@
 Appli Android (Kotlin + Jetpack Compose) 100 % hors ligne : sépare un morceau en pistes, crée des backing tracks,
 génère des tablatures et règle un NUX Mighty Plug Pro. Cible : Xiaomi 14T, Android 16.
 
-**État : phase 4 sur 6 — tablatures (basse et guitare).** Les phases suivantes (Bluetooth, analyse du son)
-ne sont pas encore codées.
+**État : phases 1 à 3 terminées (import, séparation des pistes, lecteur multipiste).**
 
-## Phase 4 : tablatures
+La transcription en tablatures (phase 4, Basic Pitch) a été **retirée** : trop imprécise (octaves douteuses sur une basse
+saturée, notes parasites, tempo à corriger). Le code reste dans l'historique git (commit `1c3e722`). Le dossier
+« 4 Tablatures » de l'arborescence est conservé tel quel mais plus alimenté par l'appli.
 
-Fiche d'un morceau dont les pistes sont prêtes › **Tablatures (basse, guitare)**.
-
-- **Transcription** de la piste basse ou guitare avec **Basic Pitch** (Spotify, licence Apache 2.0, 230 Ko, embarqué dans
-  l'APK, ONNX Runtime). Le calcul se fait sur le téléphone, en service de premier plan avec une notification.
-- **Nettoyage** : notes trop courtes ou trop faibles retirées ; basse monophonique (une note à la fois) ; harmoniques
-  parasites (octave, douzième) supprimées. Trois réglages de sensibilité (« Moins de notes », « Équilibré », « Plus de notes »),
-  qui ne refont pas le calcul du modèle.
-- **Tempo** estimé une fois par morceau, sur la batterie séparée (mesure en 4/4, tempo constant), ramené entre 72 et 150 BPM
-  (l'estimation se trompait d'un facteur 2 sur « Hysteria » : 186 au lieu de 93). Réglable : saisie directe, ÷2, ×2, ±0,5,
-  recalcul, et décalage du « 1 » d'un temps si les barres de mesure tombent au mauvais endroit.
-- **Octave** : boutons « Plus grave / Plus aiguë » (±1 octave), car le modèle hésite d'une octave sur une basse saturée.
-  Les notes isolées à une octave de leurs voisines (harmoniques) sont ramenées automatiquement.
-- **Placement sur le manche** par programmation dynamique (Viterbi) : minimise les déplacements de la main, évite les
-  écarts excessifs dans un accord, privilégie les positions basses. Accords pour la guitare. Accordages : basse standard,
-  drop D, demi-ton plus bas, 5 cordes ; guitare standard, drop D, demi-ton plus bas, ton plus bas, DADGAD.
-- **Fichiers** dans `4 Tablatures/Artiste - Titre/` : `basse.txt`, `guitare.txt` (tablature ASCII), `basse.musicxml`,
-  `guitare.musicxml` (MuseScore, TuxGuitar) et `notes.mid` (une piste par instrument transcrit). Réécrits automatiquement
-  quand on change l'accordage, la sensibilité ou le tempo.
-- **Affichage** une mesure par ligne, avec défilement synchronisé sur le lecteur (repère ▼, mesure en cours surlignée) :
-  toucher une mesure y envoie la lecture. Bouton **Plein écran** : barres du système masquées, écran maintenu allumé, police
-  agrandie pour tenir en largeur (essayez en paysage), Lecture/Pause en haut ; « Quitter » ou le retour arrière en sort.
-- **Limites** : première version à corriger, surtout pour la guitare ; tempo constant ; pas de reconnaissance des
-  techniques (slides, bends, liés) ; le rythme est calé sur des doubles-croches.
-- Les sorties du modèle sont gardées dans le stockage privé de l'appli (`files/tabs/`, ~1,8 Mo par minute et par instrument).
+Prochaine étape : backing track avec amplis et multi-effets (direction à préciser).
 
 ## Phase 3 : lecteur multipiste (backing track)
 
@@ -97,8 +75,8 @@ celui installé, puis, si une version plus récente existe, la télécharge et l
 - **Dossier surveillé** : tout fichier déposé à la main dans `1 Sources` apparaît dans la bibliothèque, avec notification.
 - **Nommage automatique** « Artiste - Titre » depuis les tags (ID3, Vorbis, MP4), modifiable avant l'import. Les caractères
   interdits (`/ \ : * ? " < > |`) sont retirés, les accents sont conservés.
-- **Bibliothèque** : pochette, titre, artiste, état (Non traitée / Pistes prêtes / Tablatures prêtes).
-  Chaque fiche a les boutons **Source**, **Pistes**, **Tablatures** qui ouvrent le dossier, et un bouton **Renommer**.
+- **Bibliothèque** : pochette, titre, artiste, état (Non traitée / Pistes prêtes).
+  Chaque fiche a les boutons **Source** et **Pistes** qui ouvrent le dossier, et un bouton **Renommer**.
 - **Internet uniquement pour le bouton « Mise à jour »** : aucun fichier audio ne quitte le téléphone.
 
 ## Organisation du code

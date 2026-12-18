@@ -25,14 +25,12 @@ import com.studiotab.app.data.Permissions
 import com.studiotab.app.data.storage.StorageRepository
 import com.studiotab.app.domain.FolderKind
 import com.studiotab.app.separation.SeparationManager
-import com.studiotab.app.tabs.TabManager
 
 private const val LIBRARY = "library"
 private const val SONG = "song"
 private const val INBOX = "inbox"
 private const val SETTINGS = "settings"
 private const val PLAYER = "player"
-private const val TABS = "tabs"
 
 @Composable
 fun AppRoot(vm: MainViewModel) {
@@ -51,18 +49,6 @@ fun AppRoot(vm: MainViewModel) {
     val runs by vm.runs.collectAsState()
     val updateState by vm.updateState.collectAsState()
     val playerState by vm.player.state.collectAsState()
-    val tabsUi by vm.tabs.open.collectAsState()
-    val tabStatus by vm.tabStatus.collectAsState()
-    val tabQueue by vm.tabQueue.collectAsState()
-    val tabFailures by vm.tabFailures.collectAsState()
-
-    // Tempo calculé par une ancienne version (parfois à moitié du bon) : on le recalcule une fois, sans refaire les notes.
-    val outdatedBase = tabsUi?.takeIf { it.tempoOutdated }?.base
-    LaunchedEffect(outdatedBase) {
-        val ui = tabsUi
-        val first = ui?.tabs?.firstOrNull { it.score != null }?.instrument
-        if (ui != null && outdatedBase != null && first != null) vm.recomputeTempo(outdatedBase, first)
-    }
 
     val snackbar = remember { SnackbarHostState() }
     var screen by rememberSaveable { mutableStateOf(LIBRARY) }
@@ -106,7 +92,7 @@ fun AppRoot(vm: MainViewModel) {
     }
 
     BackHandler(enabled = !setupNeeded && screen != LIBRARY) {
-        screen = if (screen == PLAYER || screen == TABS) SONG else LIBRARY
+        screen = if (screen == PLAYER) SONG else LIBRARY
     }
 
     if (setupNeeded) {
@@ -140,36 +126,6 @@ fun AppRoot(vm: MainViewModel) {
                     selectedBase?.let(vm.player::load)
                     screen = PLAYER
                 },
-                onOpenTabs = {
-                    selectedBase?.let(vm.tabs::open)
-                    screen = TABS
-                },
-            )
-            TABS -> TabScreen(
-                ui = tabsUi,
-                job = TabJobUi(
-                    running = (tabStatus as? TabManager.Status.Running)?.takeIf { it.base == selectedBase },
-                    queued = tabQueue.filter { it.first == selectedBase }.map { it.second }.toSet(),
-                    error = tabFailures[selectedBase],
-                ),
-                player = playerState,
-                snackbar = snackbar,
-                actions = TabsActions(
-                    onBack = { screen = SONG },
-                    onTranscribe = { instrument -> selectedBase?.let { vm.transcribe(it, instrument) } },
-                    onCancel = vm::cancelTabs,
-                    onTuning = vm.tabs::setTuning,
-                    onSensitivity = vm.tabs::setSensitivity,
-                    onScaleTempo = vm.tabs::scaleTempo,
-                    onOctave = vm.tabs::shiftOctave,
-                    onSetTempo = vm.tabs::setTempo,
-                    onRecomputeTempo = { instrument -> selectedBase?.let { vm.recomputeTempo(it, instrument) } },
-                    onNudgeTempo = vm.tabs::nudgeTempo,
-                    onShiftDownbeat = vm.tabs::shiftDownbeat,
-                    onLoadPlayer = { selectedBase?.let(vm.player::load) },
-                    onTogglePlay = vm.player::togglePlay,
-                    onSeekMs = vm.player::seekToMs,
-                ),
             )
             PLAYER -> PlayerScreen(
                 state = playerState,
