@@ -1,0 +1,46 @@
+package com.studiotab.app
+
+import android.app.Application
+import android.content.Context
+import com.studiotab.app.data.importing.Importer
+import com.studiotab.app.data.inbox.InboxRepository
+import com.studiotab.app.data.library.AppDatabase
+import com.studiotab.app.data.library.LibraryRepository
+import com.studiotab.app.data.metadata.CoverStore
+import com.studiotab.app.data.metadata.MetadataReader
+import com.studiotab.app.data.settings.SettingsRepository
+import com.studiotab.app.data.storage.Saf
+import com.studiotab.app.data.storage.StorageRepository
+import com.studiotab.app.work.Notifier
+import com.studiotab.app.work.Watchers
+
+/** Injection de dépendances « à la main » : un seul objet, créé au démarrage du processus. */
+class AppContainer(context: Context) {
+    val settings = SettingsRepository(context)
+    val saf = Saf(context.contentResolver)
+    private val db = AppDatabase.build(context)
+    val storage = StorageRepository(context, settings, saf)
+    private val metadata = MetadataReader(context)
+    private val covers = CoverStore(context)
+    val library = LibraryRepository(context, storage, saf, db.songDao(), metadata, covers, settings)
+    val inbox = InboxRepository(context, settings, db.inboxDao())
+    val importer = Importer(context, metadata)
+    val notifier = Notifier(context, settings)
+
+    /** Vrai quand l'appli est à l'écran : on n'envoie alors pas de notification. */
+    @Volatile
+    var appVisible = false
+}
+
+class StudioTabApp : Application() {
+    lateinit var container: AppContainer
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        container = AppContainer(this)
+        container.notifier.createChannels()
+        container.importer.purgeStaging()
+        Watchers.schedule(this)
+    }
+}

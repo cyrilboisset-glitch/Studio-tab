@@ -1,0 +1,182 @@
+package com.studiotab.app.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.studiotab.app.MainActivity
+import com.studiotab.app.MainViewModel
+import com.studiotab.app.UiEvent
+import com.studiotab.app.data.Permissions
+import com.studiotab.app.data.storage.StorageRepository
+import com.studiotab.app.domain.FolderKind
+
+private const val LIBRARY = "library"
+private const val SONG = "song"
+private const val INBOX = "inbox"
+private const val SETTINGS = "settings"
+
+@Composable
+fun AppRoot(vm: MainViewModel) {
+    val context = LocalContext.current
+    val settings by vm.settings.collectAsState()
+    val songs by vm.songs.collectAsState()
+    val scanning by vm.scanning.collectAsState()
+    val inbox by vm.inbox.collectAsState()
+    val queue by vm.importQueue.collectAsState()
+    val importing by vm.importing.collectAsState()
+    val folderChoices by vm.folderChoices.collectAsState()
+    val navigateTo by vm.navigateTo.collectAsState()
+
+    val snackbar = remember { SnackbarHostState() }
+    var screen by rememberSaveable { mutableStateOf(LIBRARY) }
+    var selectedBase by rememberSaveable { mutableStateOf<String?>(null) }
+    var showRename by remember { mutableStateOf(false) }
+    var folderFallback by remember { mutableStateOf<UiEvent.OpenFolder?>(null) }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.requestRefresh() }
+
+    LaunchedEffect(Unit) {
+        vm.events.collect { event ->
+            when (event) {
+                is UiEvent.Message -> snackbar.showSnackbar(event.text)
+                is UiEvent.OpenFolder -> if (!tryOpenFolder(context, event)) folderFallback = event
+            }
+        }
+    }
+
+    val current = settings
+    if (current == null) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        return
+    }
+
+    val rootOk = remember(current.rootTree) { StorageRepository.hasPermission(context, current.rootTree) }
+    val setupNeeded = !current.onboardingDone || !rootOk
+
+    LaunchedEffect(navigateTo, setupNeeded) {
+        val destination = navigateTo
+        if (destination != null && !setupNeeded) {
+            screen = when (destination) {
+                MainActivity.OPEN_INBOX -> INBOX
+                else -> LIBRARY
+            }
+            vm.clearNavigation()
+        }
+    }
+
+    BackHandler(enabled = !setupNeeded && screen != LIBRARY) {
+        screen = LIBRARY
+    }
+
+    if (setupNeeded) {
+        SetupScreen(
+            settings = current,
+            rootOk = rootOk,
+            snackbar = snackbar,
+            onPickRoot = vm::onRootPicked,
+            onChooseInboxFolders = vm::loadFolderChoices,
+            onAudioPermissionResult = vm::requestRefresh,
+            onNotificationsChange = vm::setNotifications,
+            onFinish = vm::finishOnboarding,
+        )
+    } else {
+        when (screen) {
+            SONG -> SongScreen(
+                song = songs.firstOrNull { it.baseName == selectedBase },
+                snackbar = snackbar,
+                onBack = { screen = LIBRARY },
+                onOpenFolder = { kind: FolderKind -> vm.openFolder(kind, selectedBase) },
+                onRename = { showRename = true },
+            )
+            INBOX -> InboxScreen(
+                items = inbox,
+                settings = current,
+                hasAudioPermission = Permissions.hasAudio(context),
+                busy = importing,
+                snackbar = snackbar,
+                onBack = { screen = LIBRARY },
+                onReview = vm::reviewInboxItem,
+                onIgnore = vm::ignoreInboxItem,
+                onImportAll = vm::importAllInbox,
+                onIncludeOld = vm::setIncludeOld,
+                onSettings = { screen = SETTINGS },
+            )
+            SETTINGS -> SettingsScreen(
+                settings = current,
+                rootOk = rootOk,
+                songCount = songs.size,
+                snackbar = snackbar,
+                onBack = { screen = LIBRARY },
+                onPickRoot = vm::onRootPicked,
+                onChooseInboxFolders = vm::loadFolderChoices,
+                onAudioPermissionResult = vm::requestRefresh,
+                onNotificationsChange = vm::setNotifications,
+                onRefresh = vm::requestRefresh,
+            )
+            else -> LibraryScreen(
+                songs = songs,
+                scanning = scanning,
+                inboxCount = inbox.size,
+                snackbar = snackbar,
+                onSong = { selectedBase = it.baseName; screen = SONG },
+                onInbox = { screen = INBOX },
+                onSettings = { screen = SETTINGS },
+                onRefresh = vm::requestRefresh,
+                onPickFiles = vm::addUris,
+            )
+        }
+    }
+
+    // ── Fenêtres ──
+    queue.firstOrNull()?.let { candidate ->
+        ImportDialog(
+            candidate = candidate,
+            position = 1,
+            total = queue.size,
+            existingBases = songs.map { it.baseName.lowercase() }.toSet(),
+            busy = importing,
+            onImport = vm::importCurrent,
+            onSkip = vm::skipCurrent,
+        )
+    }
+
+    folderChoices?.let { choices ->
+        InboxFoldersDialog(choices = choices, onSave = vm::saveInboxFolders, onDismiss = vm::dismissFolderChoices)
+    }
+
+    folderFallback?.let { event ->
+        FolderContentsDialog(event = event, onDismiss = { folderFallback = null })
+    }
+
+    if (showRename) {
+        val song = songs.firstOrNull { it.baseName == selectedBase }
+        if (song != null) {
+            RenameDialog(
+                initialArtist = song.artist,
+                initialTitle = song.title,
+                onConfirm = { artist, title ->
+                    showRename = false
+                    vm.renameSong(song.baseName, artist, title) { newBase -> selectedBase = newBase }
+                },
+                onDismiss = { showRename = false },
+            )
+        } else {
+            showRename = false
+        }
+    }
+}
