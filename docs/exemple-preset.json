@@ -1,0 +1,16 @@
+{
+  "format": "studiotab-preset",
+  "version": 1,
+  "nom": "Exemple - crunch classique",
+  "instrument": "guitare",
+  "notes": "Exemple de format, pas un son d'artiste. Un module absent est coupé ; un réglage absent garde la valeur par défaut de l'effet.",
+  "niveau": 55,
+  "modules": {
+    "gate": { "effet": "Noise Gate", "reglages": { "Sensitivity": 40, "Decay": 50 } },
+    "efx": { "effet": "T Screamer", "actif": false },
+    "amp": { "effet": "Plexi 100", "reglages": { "Gain": 62, "Master": 60, "Bass": 55, "Middle": 60, "Treble": 58, "Presence": 55 } },
+    "cab": { "effet": "M1960AV", "reglages": { "Level": "+0.5 dB", "Low Cut": "80 Hz", "High Cut": "9 kHz" } },
+    "delay": { "effet": "Digital Delay", "reglages": { "Time": "380 ms", "Feedback": 25, "E.Level": 30 } },
+    "reverb": { "effet": "Plate", "reglages": { "Level": 25, "Decay": 40 } }
+  }
+}

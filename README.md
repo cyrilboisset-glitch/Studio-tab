@@ -277,3 +277,13 @@ est reconstruite en relisant les dossiers.
 - **Mightier Amp** (https://github.com/tuntorius/mightier_amp), © 2020-2021 Dian Iliev (Tuntorius), licence MIT : le
   protocole du Plug Pro (UUID, SysEx, numéros de CC) et le catalogue d'effets en sont dérivés. Le texte de la licence
   est dans `NOTICE-MightierAmp.md`.
+
+## Presets en JSON : importer et exporter (version 0.13.0)
+
+Écran Plug Pro › onglet **Profils**. Un profil est un preset du Plug Pro gardé dans l'appli, en fichier JSON lisible.
+
+- **Importer** : un fichier, ou du texte collé. Un fichier avec une seule erreur n'est pas importé du tout, et l'appli liste chaque problème avec son chemin (`modules.amp.reglages.Gain : 150 est hors de 0 à 100`).
+- **Exporter** : un profil, ou tous, en fichier ou copiés dans le presse-papiers. On peut aussi copier le preset de l'éditeur.
+- **Charger** : le profil va dans l'éditeur et le Plug Pro le joue tout de suite. Rien n'est écrit dans l'appareil tant que vous ne confirmez pas l'enregistrement du preset réservé.
+- Deux profils de même nom ne s'écrasent jamais : le second devient « Nom (2) ».
+- Format et catalogue complet des amplis, baffles et effets : [`docs/presets-json.md`](docs/presets-json.md) (la partie catalogue se régénère avec `python3 tools/gen_presets_doc.py`). Exemple : [`docs/exemple-preset.json`](docs/exemple-preset.json).

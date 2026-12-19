@@ -67,6 +67,7 @@ fun AppRoot(vm: MainViewModel) {
     val playerState by vm.player.state.collectAsState()
     val tabState by vm.tabs.state.collectAsState()
     val plugProUi by vm.plugPro.ui.collectAsState()
+    val profilesUi by vm.profiles.ui.collectAsState()
     val plugProFound by vm.plugPro.found.collectAsState()
     val analysisUi by vm.analysis.ui.collectAsState()
     val simUi by vm.sim.ui.collectAsState()
@@ -318,6 +319,19 @@ fun AppRoot(vm: MainViewModel) {
             )
             PLUGPRO -> PlugProScreen(
                 initialTab = plugProTab,
+                profiles = profilesUi,
+                profileActions = ProfileActions(
+                    importText = vm.profiles::importText,
+                    importUri = vm.profiles::importUri,
+                    exportText = vm.profiles::exportText,
+                    exportDraftText = vm.profiles::exportDraftText,
+                    exportToUri = vm.profiles::exportToUri,
+                    saveDraftAs = vm.profiles::saveDraftAs,
+                    delete = vm.profiles::delete,
+                    load = vm.profiles::load,
+                    clearReport = vm.profiles::clearReport,
+                    clearMessage = vm.profiles::clearMessage,
+                ),
                 ui = plugProUi,
                 found = plugProFound,
                 lastAddress = current.plugProAddress,

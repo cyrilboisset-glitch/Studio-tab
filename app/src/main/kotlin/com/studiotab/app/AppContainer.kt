@@ -48,6 +48,9 @@ class AppContainer(context: Context) {
     val tvCast = com.studiotab.app.cast.TvCastController(context)
     val player = PlayerController(context, settings, storage, saf, songDao, preparation, audioRouting)
     val plugPro = PlugProController(PlugProLink(context), settings)
+    val profiles = com.studiotab.app.profiles.ProfileController(
+        com.studiotab.app.profiles.ProfileStore(java.io.File(context.filesDir, "profiles")), plugPro, context.contentResolver,
+    )
     val analysis = AnalysisController(preparation)
     val liveRig = LiveRig(context)
     val sim = SimController(context, settings, liveRig)

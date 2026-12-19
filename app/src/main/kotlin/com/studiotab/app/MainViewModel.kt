@@ -110,6 +110,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Pont Bluetooth vers le NUX Mighty Plug Pro (vit autant que l'appli). */
     val plugPro = container.plugPro
+    val profiles = container.profiles
 
     /** Analyse du son d'une piste guitare ou basse (phase 6). */
     val analysis = container.analysis

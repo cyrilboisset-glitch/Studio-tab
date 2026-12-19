@@ -41,7 +41,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -73,10 +73,15 @@ import com.studiotab.engine.plugpro.PlugProPreset
 import com.studiotab.engine.plugpro.PlugProValues
 import com.studiotab.engine.plugpro.TUNER_NOTE_NAMES
 import com.studiotab.engine.plugpro.TunerMode
+import com.studiotab.engine.plugpro.summaryLine
 import com.studiotab.engine.plugpro.tunerReferenceHz
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.roundToInt
+
+private const val TAB_EDITOR = 2
+private const val TAB_PROFILES = 3
+private const val TAB_TUNER = 4
 
 class PlugProActions(
     val onBack: () -> Unit,
@@ -113,6 +118,8 @@ fun PlugProScreen(
     lastName: String?,
     snackbar: SnackbarHostState,
     actions: PlugProActions,
+    profiles: com.studiotab.app.profiles.ProfilesUi,
+    profileActions: ProfileActions,
     initialTab: Int = 0,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(initialTab) }
@@ -125,9 +132,15 @@ fun PlugProScreen(
             actions.clearMessage()
         }
     }
+    LaunchedEffect(profiles.message) {
+        profiles.message?.let {
+            snackbar.showSnackbar(it)
+            profileActions.clearMessage()
+        }
+    }
     // L'accordeur ne reste pas allumé quand on quitte son onglet ou l'écran.
     DisposableEffect(tab) {
-        onDispose { if (tab == 3) actions.stopTuner() }
+        onDispose { if (tab == TAB_TUNER) actions.stopTuner() }
     }
 
     Scaffold(
@@ -144,15 +157,16 @@ fun PlugProScreen(
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            PrimaryTabRow(selectedTabIndex = tab) {
-                listOf("Connexion", "Presets", "Éditeur", "Accordeur").forEachIndexed { i, t ->
+            PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp) {
+                listOf("Connexion", "Presets", "Éditeur", "Profils", "Accordeur").forEachIndexed { i, t ->
                     Tab(selected = tab == i, onClick = { tab = i }, text = { Text(t, maxLines = 1) })
                 }
             }
             when (tab) {
                 0 -> ConnectionTab(ui, found, lastAddress, lastName, actions)
                 1 -> PresetsTab(ui, ready, actions)
-                2 -> EditorTab(ui, ready, actions, onSave = { confirmSave = true })
+                TAB_EDITOR -> EditorTab(ui, ready, actions, onSave = { confirmSave = true })
+                TAB_PROFILES -> ProfilesTab(profiles, ui, snackbar, profileActions, onLoaded = { tab = TAB_EDITOR })
                 else -> TunerTab(ui, ready, actions)
             }
         }
@@ -180,16 +194,7 @@ fun PlugProScreen(
 }
 
 /** Résumé d'une ligne : ampli + baffle, puis les effets allumés. */
-private fun summary(p: PlugProPreset): String {
-    val amp = p.module("amp")
-    val parts = mutableListOf(amp.effect.name + if (amp.enabled) "" else " (coupé)")
-    p.module("cab").let { if (it.enabled) parts += it.effect.name }
-    for (key in listOf("efx", "mod", "delay", "reverb")) {
-        val m = p.module(key)
-        if (m.enabled) parts += m.effect.name
-    }
-    return parts.joinToString(" · ")
-}
+private fun summary(p: PlugProPreset): String = p.summaryLine()
 
 // ───────────────────────────────────────────────────────────── Connexion
 
