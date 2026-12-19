@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -12,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -58,6 +60,11 @@ class PlayerActions(
     val onExport: () -> Unit,
     val onDismissExport: () -> Unit,
     val onClearMessage: () -> Unit,
+    val onCountIn: (Boolean) -> Unit,
+    val onNudgeBpm: (Double) -> Unit,
+    val onScaleBpm: (Double) -> Unit,
+    val onTapTempo: () -> Unit,
+    val onDetectTempo: () -> Unit,
 )
 
 fun formatClock(ms: Long): String {
@@ -131,6 +138,14 @@ private fun Ready(state: PlayerState, actions: PlayerActions) {
                 Text(formatClock((shown * duration).toLong()), style = MaterialTheme.typography.bodyMedium)
                 Text(formatClock(state.durationMs), style = MaterialTheme.typography.bodyMedium)
             }
+            if (state.countBeat > 0) {
+                Text(
+                    "Compte à rebours : ${state.countBeat}",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedButton(onClick = { actions.onSkip(-10_000) }, modifier = Modifier.weight(1f)) { Text("−10 s") }
                 Button(onClick = actions.onTogglePlay, modifier = Modifier.weight(2f)) {
@@ -140,6 +155,8 @@ private fun Ready(state: PlayerState, actions: PlayerActions) {
             }
         }
     }
+
+    CountInCard(state, actions)
 
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -239,3 +256,60 @@ private fun Ready(state: PlayerState, actions: PlayerActions) {
         }
     }
 }
+
+@Composable
+private fun CountInCard(state: PlayerState, actions: PlayerActions) {
+    ElevatedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier.fillMaxWidth().clickable { actions.onCountIn(!state.countInEnabled) },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(checked = state.countInEnabled, onCheckedChange = actions.onCountIn)
+                Column(Modifier.weight(1f)) {
+                    Text("Compte à rebours de 4 temps", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "À cocher si le morceau commence par l'instrument que vous avez retiré : 4 clics au tempo du morceau, " +
+                            "puis la musique démarre. Joué seulement quand on lance la lecture depuis le début.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (state.countInEnabled) {
+                val bpm = state.bpm
+                Text(
+                    when {
+                        state.tempoBusy -> "Détection du tempo…"
+                        bpm == null -> "Tempo inconnu."
+                        else -> "Tempo : ${formatBpm(bpm)} battements par minute" +
+                            if (state.speed != 1f) " (joué à ${formatBpm(bpm * state.speed)} à ${(state.speed * 100).toInt()} %)" else ""
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                if (bpm != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { actions.onNudgeBpm(-1.0) }, modifier = Modifier.weight(1f)) { Text("−1") }
+                        OutlinedButton(onClick = { actions.onNudgeBpm(1.0) }, modifier = Modifier.weight(1f)) { Text("+1") }
+                        OutlinedButton(onClick = { actions.onScaleBpm(0.5) }, modifier = Modifier.weight(1f)) { Text("÷ 2") }
+                        OutlinedButton(onClick = { actions.onScaleBpm(2.0) }, modifier = Modifier.weight(1f)) { Text("× 2") }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = actions.onTapTempo, modifier = Modifier.weight(1f)) { Text("Taper le tempo") }
+                    OutlinedButton(onClick = actions.onDetectTempo, enabled = !state.tempoBusy, modifier = Modifier.weight(1f)) {
+                        Text("Détecter à nouveau")
+                    }
+                }
+                Text(
+                    "Le tempo est estimé sur la batterie et la basse ; il se trompe parfois d'un facteur 2 (utilisez ÷ 2 ou × 2). " +
+                        "Pour le saisir à la main, tapez au moins 3 fois en suivant la musique. Il est mémorisé pour ce morceau.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+private fun formatBpm(bpm: Double): String = String.format(Locale.FRANCE, "%.1f", bpm).removeSuffix(",0")

@@ -1,7 +1,10 @@
 package com.studiotab.engine
 
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
@@ -78,6 +81,45 @@ data class Loop(val a: Long, val b: Long) {
 }
 
 /**
+ * Compte à rebours : [beats] clics espacés de [beatFrames] échantillons, après un court silence de [LEAD_FRAMES]
+ * (le temps que la carte son démarre). La musique reprend pile un temps après le dernier clic.
+ */
+class CountIn(val beats: Int, val beatFrames: Int) {
+    init { require(beats >= 1 && beatFrames >= 1) }
+
+    /** Durée totale avant la musique, en échantillons. */
+    val totalFrames: Long get() = LEAD_FRAMES + beats.toLong() * beatFrames
+
+    /** Numéro du temps (1..[beats]) en cours à l'échantillon [frame] du compte à rebours ; 0 s'il est terminé. */
+    fun beatAt(frame: Long): Int = when {
+        frame >= totalFrames -> 0
+        frame < LEAD_FRAMES -> 1
+        else -> ((frame - LEAD_FRAMES) / beatFrames + 1).toInt().coerceIn(1, beats)
+    }
+
+    /** Écrit le clic à l'échantillon [frame] du compte à rebours (silence entre les clics). */
+    fun sample(frame: Long): Float {
+        if (frame < LEAD_FRAMES || frame >= totalFrames) return 0f
+        val rel = frame - LEAD_FRAMES
+        val beat = (rel / beatFrames).toInt()
+        val t = (rel % beatFrames).toInt()
+        if (t >= CLICK_FRAMES) return 0f
+        val freq = if (beat == 0) ACCENT_HZ else CLICK_HZ
+        val env = exp(-t / (0.010 * SAMPLE_RATE)) * (if (t < 20) t / 20.0 else 1.0)
+        return (CLICK_LEVEL * env * sin(2.0 * Math.PI * freq * t / SAMPLE_RATE)).toFloat()
+    }
+
+    companion object {
+        const val SAMPLE_RATE = 44100
+        const val LEAD_FRAMES = 2646 // 60 ms
+        const val CLICK_FRAMES = 2205 // 50 ms
+        const val ACCENT_HZ = 1760.0
+        const val CLICK_HZ = 1320.0
+        const val CLICK_LEVEL = 0.7f
+    }
+}
+
+/**
  * Cœur de lecture : produit l'audio à envoyer à la carte son (aucune dépendance Android).
  *
  * - Vitesse 100 % : lecture directe du mélange.
@@ -102,6 +144,35 @@ class PlayerCore(val mixer: Mixer) {
         private set
 
     @Volatile private var pendingSeek: Long = -1L
+
+    // ── compte à rebours ──
+    private val plannedCount = AtomicReference<CountIn?>(null)
+    @Volatile private var cancelCount = false
+    private var activeCount: CountIn? = null
+
+    /** Compte à rebours en cours ou terminé (conservé jusqu'au suivant) ; null s'il n'y en a pas eu. */
+    @Volatile var countIn: CountIn? = null
+        private set
+
+    /** Échantillons du compte à rebours déjà produits (sans tenir compte du tampon de la carte son). */
+    @Volatile var countFramesDone: Long = 0L
+        private set
+
+    /** Joue [count] avant la musique, à partir de la prochaine lecture de blocs. La musique reprend ensuite à [position]. */
+    fun startCountIn(count: CountIn) {
+        cancelCount = false
+        countFramesDone = 0L
+        countIn = count
+        plannedCount.set(count)
+    }
+
+    /** Abandonne le compte à rebours (pause, nouveau déplacement). */
+    fun cancelCountIn() {
+        plannedCount.set(null)
+        cancelCount = true
+        countIn = null
+        countFramesDone = 0L
+    }
 
     fun seek(frame: Long) {
         pendingSeek = frame.coerceIn(0L, maxOf(0L, totalFrames))
@@ -135,7 +206,30 @@ class PlayerCore(val mixer: Mixer) {
         }
     }
 
-    private fun renderChunk(outL: FloatArray, outR: FloatArray, offset: Int, count: Int) {
+    private fun renderChunk(outL: FloatArray, outR: FloatArray, offset0: Int, count0: Int) {
+        var offset = offset0
+        var count = count0
+        if (cancelCount) {
+            activeCount = null
+            cancelCount = false
+        }
+        plannedCount.getAndSet(null)?.let { activeCount = it }
+        val ci = activeCount
+        if (ci != null) {
+            var done = countFramesDone
+            val n = minOf(count.toLong(), ci.totalFrames - done).toInt()
+            for (i in 0 until n) {
+                val v = ci.sample(done + i)
+                outL[offset + i] = v
+                outR[offset + i] = v
+            }
+            done += n
+            countFramesDone = done
+            offset += n
+            count -= n
+            if (done >= ci.totalFrames) activeCount = null
+            if (count == 0) return
+        }
         val seekTo = pendingSeek
         if (seekTo >= 0) {
             pendingSeek = -1L

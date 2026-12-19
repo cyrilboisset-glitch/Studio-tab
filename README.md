@@ -14,6 +14,19 @@ Bluetooth (phase 5, ci-dessous) ; (2) plus tard, simuler amplis et effets dans l
 Phase 6 : analyser le son d'une piste pour proposer un preset au Plug Pro ; boucle de correction par USB-C (6b) ;
 simulateur d'amplis et d'effets dans l'appli : voir les sections ci-dessous.
 
+## Compte à rebours de 4 temps (version 0.9.0)
+
+Dans le lecteur, la case **Compte à rebours de 4 temps** est à cocher pour les morceaux qui commencent par l'instrument
+que vous avez retiré : au lieu de partir à froid, l'appli joue 4 clics au tempo du morceau (le premier plus aigu),
+puis la musique démarre pile un temps après le dernier clic.
+
+- Il ne se joue que si on lance la lecture **depuis le début** du morceau (pas après un saut au milieu, ni sur une boucle A-B).
+- **Tempo :** estimé automatiquement sur la batterie et la basse la première fois qu'on coche la case, puis mémorisé avec le
+  mélange du morceau. Hypothèse : tempo constant. L'estimation se trompe parfois d'un facteur 2 : boutons ÷ 2, × 2, −1, +1,
+  « Taper le tempo » (au moins 3 appuis) et « Détecter à nouveau ».
+- **Vitesse réduite :** les clics suivent la vitesse choisie (à 75 %, ils sont plus espacés), comme la musique.
+- La case et le tempo sont mémorisés par morceau. Le compte à rebours n'est pas inclus dans l'export.
+
 ## Pistes préparées, en arrière-plan (version 0.8.0)
 
 Avant d'ouvrir le lecteur ou l'analyse, les 6 pistes d'un morceau doivent être décodées (environ 40 Mo par minute de

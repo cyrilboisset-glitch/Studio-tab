@@ -15,24 +15,28 @@ import com.studiotab.app.data.storage.StorageRepository
 import com.studiotab.app.domain.MixNaming
 import com.studiotab.app.domain.MixSettings
 import com.studiotab.app.domain.Naming
+import com.studiotab.engine.CountIn
 import com.studiotab.engine.Htdemucs
 import com.studiotab.engine.Loop
 import com.studiotab.engine.Mixer
 import com.studiotab.engine.Pcm16File
 import com.studiotab.engine.Pcm16Writer
 import com.studiotab.engine.PlayerCore
+import com.studiotab.engine.TempoEstimator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
 import java.io.IOException
+import kotlin.math.roundToInt
 
 enum class PlayerPhase { IDLE, PREPARING, READY, ERROR }
 
@@ -62,6 +66,14 @@ data class PlayerState(
     val loopEndMs: Long? = null,
     val tracks: List<TrackUi> = emptyList(),
     val export: ExportState = ExportState.Idle,
+    /** Le morceau commence par l'instrument retiré : 4 temps de compte à rebours avant le départ. */
+    val countInEnabled: Boolean = false,
+    /** Tempo du morceau (noires par minute) ; null tant qu'il n'est ni détecté ni saisi. */
+    val bpm: Double? = null,
+    /** Vrai pendant la détection automatique du tempo. */
+    val tempoBusy: Boolean = false,
+    /** Temps du compte à rebours actuellement entendu (1 à 4) ; 0 hors compte à rebours. */
+    val countBeat: Int = 0,
 )
 
 /**
@@ -87,6 +99,8 @@ class PlayerController(
     private var ticker: Job? = null
     private var saveJob: Job? = null
     private var exportJob: Job? = null
+    private var tempoJob: Job? = null
+    private val taps = ArrayDeque<Long>()
 
     private var engine: AudioEngine? = null
     private var core: PlayerCore? = null
@@ -154,8 +168,10 @@ class PlayerController(
             it.copy(
                 phase = PlayerPhase.READY, progress = 1f, waitNote = null, durationMs = ms(pc.totalFrames), speed = pc.speed,
                 tracks = trackStates(), positionMs = 0,
+                countInEnabled = saved.countIn, bpm = saved.bpm,
             )
         }
+        if (saved.countIn && saved.bpm == null) detectTempo()
     }
 
     private fun trackStates(): List<TrackUi> {
@@ -167,6 +183,9 @@ class PlayerController(
     fun unload() {
         loadJob?.cancel()
         exportJob?.cancel()
+        tempoJob?.cancel()
+        tempoJob = null
+        taps.clear()
         stopTicker()
         releaseAudio()
         _state.value = PlayerState()
@@ -194,6 +213,18 @@ class PlayerController(
         val pc = core ?: return
         if (!requestFocus()) return
         if (pc.ended) pc.seek(0)
+        val st = _state.value
+        // La position affichée est à jour même à l'arrêt (après un saut ou la fin du morceau), pas celle du moteur.
+        if (st.countInEnabled && st.positionMs <= COUNT_IN_MAX_START_MS) {
+            val bpm = st.bpm
+            if (bpm != null) {
+                // Un temps dure 60/bpm secondes de musique, donc 60/bpm/vitesse secondes réelles quand on ralentit.
+                val beat = (Htdemucs.SAMPLE_RATE * 60.0 / bpm / pc.speed).roundToInt().coerceAtLeast(1)
+                pc.startCountIn(CountIn(COUNT_IN_BEATS, beat))
+            } else {
+                _state.update { it.copy(message = "Le tempo n'est pas encore connu : lecture sans compte à rebours.") }
+            }
+        }
         ContextCompat.startForegroundService(context, Intent(context, PlayerService::class.java))
         e.play()
         _state.update { it.copy(playing = true) }
@@ -203,7 +234,7 @@ class PlayerController(
     fun pause() {
         val e = engine ?: return
         e.pause()
-        _state.update { it.copy(playing = false) }
+        _state.update { it.copy(playing = false, countBeat = 0) }
         abandonFocus()
         scope.launch {
             // Laisse le fondu se terminer pour lire la position exacte.
@@ -219,6 +250,7 @@ class PlayerController(
     fun seekToMs(positionMs: Long) {
         val pc = core ?: return
         val target = frames(positionMs.coerceIn(0L, ms(pc.totalFrames)))
+        pc.cancelCountIn()
         pc.seek(target)
         _state.update { it.copy(positionMs = ms(target)) }
     }
@@ -252,6 +284,69 @@ class PlayerController(
         m.setSolo(index, !m.isSolo(index))
         _state.update { it.copy(tracks = trackStates()) }
         scheduleSave()
+    }
+
+    // ───────────────────────── Compte à rebours et tempo ─────────────────────────
+
+    fun setCountIn(enabled: Boolean) {
+        _state.update { it.copy(countInEnabled = enabled) }
+        scheduleSave()
+        if (enabled && _state.value.bpm == null && _state.value.phase == PlayerPhase.READY) detectTempo()
+    }
+
+    /** Fixe le tempo (noires par minute) ; coupe toute détection en cours. */
+    fun setBpm(bpm: Double) {
+        tempoJob?.cancel()
+        tempoJob = null
+        val v = (Math.round(bpm * 10.0) / 10.0).coerceIn(MixSettings.MIN_BPM, MixSettings.MAX_BPM)
+        _state.update { it.copy(bpm = v, tempoBusy = false) }
+        scheduleSave()
+    }
+
+    fun scaleBpm(factor: Double) {
+        val b = _state.value.bpm ?: return
+        setBpm(b * factor)
+    }
+
+    fun nudgeBpm(delta: Double) {
+        val b = _state.value.bpm ?: return
+        setBpm(b + delta)
+    }
+
+    /** Tempo au doigt : au moins 3 appuis ; on repart de zéro après 2,5 s sans appui. Tient compte de la vitesse choisie. */
+    fun tapTempo() {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (taps.isNotEmpty() && now - taps.last() > TAP_RESET_MS) taps.clear()
+        taps.addLast(now)
+        while (taps.size > TAP_KEEP) taps.removeFirst()
+        if (taps.size >= 3) {
+            val avg = (taps.last() - taps.first()).toDouble() / (taps.size - 1)
+            if (avg > 0) setBpm(60_000.0 / avg / _state.value.speed)
+        }
+    }
+
+    /** Détecte le tempo sur la batterie et la basse (ou sur tout le mélange si elles sont muettes), en arrière-plan. */
+    fun detectTempo() {
+        if (tempoJob?.isActive == true) return
+        val opened = sources
+        if (opened.size != names.size) return
+        val base = _state.value.base
+        _state.update { it.copy(tempoBusy = true) }
+        tempoJob = scope.launch(Dispatchers.Default) {
+            val drums = names.indexOf("batterie")
+            val bass = names.indexOf("basse")
+            val estimate = TempoEstimator.estimate(listOf(opened[drums] to 1f, opened[bass] to 0.6f), cancelled = { !isActive })
+                ?: TempoEstimator.estimate(opened.map { it to 1f }, cancelled = { !isActive })
+            if (!isActive || _state.value.base != base) return@launch
+            _state.update {
+                it.copy(
+                    tempoBusy = false,
+                    bpm = estimate?.bpm ?: it.bpm,
+                    message = if (estimate == null) "Tempo non détecté : saisissez-le avec « Taper le tempo »." else it.message,
+                )
+            }
+            if (estimate != null) scheduleSave()
+        }
     }
 
     // ───────────────────────── Boucle A-B ─────────────────────────
@@ -295,7 +390,16 @@ class PlayerController(
 
     private fun refreshPosition() {
         val e = engine ?: return
-        _state.update { it.copy(positionMs = ms(e.audiblePosition())) }
+        val beat = currentCountBeat()
+        _state.update { it.copy(positionMs = ms(e.audiblePosition()), countBeat = beat) }
+    }
+
+    /** Temps du compte à rebours réellement entendu (en tenant compte de ce qui attend encore dans la carte son). */
+    private fun currentCountBeat(): Int {
+        val pc = core ?: return 0
+        val e = engine ?: return 0
+        val ci = pc.countIn ?: return 0
+        return ci.beatAt((pc.countFramesDone - e.queuedFrames()).coerceAtLeast(0L))
     }
 
     private fun startTicker() {
@@ -319,7 +423,7 @@ class PlayerController(
                     break
                 }
                 if (!_state.value.playing) break
-                delay(100)
+                delay(if (_state.value.countBeat > 0) 40 else 100)
             }
         }
     }
@@ -366,6 +470,7 @@ class PlayerController(
                 MixSettings(
                     names.indices.map { m.volume(it) }, names.indices.map { m.isMuted(it) },
                     names.indices.map { m.isSolo(it) }, pc.speed,
+                    countIn = _state.value.countInEnabled, bpm = _state.value.bpm,
                 ),
             )
         }
@@ -452,5 +557,10 @@ class PlayerController(
         const val TAG = "Lecteur"
         const val EXPORT_BLOCK = 16384
         const val MIN_LOOP_FRAMES = Htdemucs.SAMPLE_RATE / 2 // une boucle d'au moins une demi-seconde
+        const val COUNT_IN_BEATS = 4
+        /** Le compte à rebours ne se joue que si l'on repart du début du morceau. */
+        const val COUNT_IN_MAX_START_MS = 500L
+        const val TAP_RESET_MS = 2500L
+        const val TAP_KEEP = 8
     }
 }

@@ -13,6 +13,29 @@ class MixTest {
         assertEquals(m, MixSettings.decode(m.encode(), 6))
     }
 
+    @Test fun `le compte a rebours et le tempo survivent a l'enregistrement`() {
+        val m = MixSettings.default(6).copy(countIn = true, bpm = 93.5)
+        val back = MixSettings.decode(m.encode(), 6)
+        assertEquals(m, back)
+        val sans = MixSettings.default(6).copy(countIn = true, bpm = null)
+        assertEquals(sans, MixSettings.decode(sans.encode(), 6))
+    }
+
+    @Test fun `un ancien reglage a 4 champs reste lisible sans compte a rebours`() {
+        val old = MixSettings.decode("1.000,1.000,1.000,1.000,1.000,1.000|010000|000000|0.750", 6)!!
+        assertEquals(false, old.countIn)
+        assertNull(old.bpm)
+        assertEquals(0.75f, old.speed)
+        assertEquals(listOf(false, true, false, false, false, false), old.muted)
+    }
+
+    @Test fun `un tempo invalide est ignore`() {
+        val m = MixSettings.decode("1,1,1,1,1,1|000000|000000|1.000|1|9999", 6)!!
+        assertEquals(true, m.countIn)
+        assertNull(m.bpm)
+        assertNull(MixSettings.decode("1,1,1,1,1,1|000000|000000|1.000|1", 6))
+    }
+
     @Test fun `un reglage abime est refuse`() {
         assertNull(MixSettings.decode("n'importe quoi", 6))
         assertNull(MixSettings.decode("1,1|000000|000000|1.0", 6))

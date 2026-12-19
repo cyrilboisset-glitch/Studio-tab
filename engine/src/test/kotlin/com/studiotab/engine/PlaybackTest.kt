@@ -222,4 +222,84 @@ class PlaybackTest {
         assertEquals(0f, l[999], 1e-4f)
         for (i in 1 until 1000) assertTrue(abs(l[i] - l[i - 1]) < 0.01f)
     }
+
+    // ───────── Compte à rebours ─────────
+
+    private fun rampMusic(frames: Int) = Mem(FloatArray(frames) { 0.1f + 0.8f * it / frames })
+
+    @Test fun `le compte a rebours joue 4 clics puis la musique reprend pile apres`() {
+        val music = rampMusic(44100 * 5)
+        val core = PlayerCore(Mixer(listOf(music)))
+        val ci = CountIn(4, 22050) // 120 battements par minute
+        core.startCountIn(ci)
+        val total = ci.totalFrames.toInt()
+        val (l, _) = renderAll(core, total + 4410)
+
+        // Silence avant le premier clic.
+        assertTrue("silence de départ", (0 until CountIn.LEAD_FRAMES).all { l[it] == 0f })
+        // Un clic audible à chaque temps, du silence entre les clics.
+        for (k in 0 until 4) {
+            val start = CountIn.LEAD_FRAMES + k * 22050
+            assertTrue("clic $k audible", rms(l, start, start + 1500) > 0.05)
+            assertTrue("silence après le clic $k", (start + CountIn.CLICK_FRAMES until start + 22050).all { l[it] == 0f })
+        }
+        // La musique démarre exactement au bout du compte à rebours, depuis son début.
+        assertEquals(0.1f, l[total], 0.001f)
+        assertEquals(0.1f + 0.8f * 1000 / music.frames, l[total + 1000], 0.001f)
+        assertEquals(0L, core.position - core.position) // lecture sans exception
+    }
+
+    @Test fun `le resultat ne depend pas de la taille des blocs`() {
+        fun run(block: Int): FloatArray {
+            val core = PlayerCore(Mixer(listOf(rampMusic(44100 * 3))))
+            val ci = CountIn(4, 9000)
+            core.startCountIn(ci)
+            return renderAll(core, ci.totalFrames.toInt() + 3000, block).first
+        }
+        val a = run(1000)
+        val b = run(333)
+        val c = run(4096)
+        for (i in a.indices) {
+            assertEquals("échantillon $i", a[i], b[i], 1e-6f)
+            assertEquals("échantillon $i", a[i], c[i], 1e-6f)
+        }
+    }
+
+    @Test fun `un compte a rebours annule avant de jouer ne produit aucun clic`() {
+        val core = PlayerCore(Mixer(listOf(rampMusic(44100 * 2))))
+        core.startCountIn(CountIn(4, 22050))
+        core.cancelCountIn()
+        val (l, _) = renderAll(core, 4410)
+        assertEquals(0.1f, l[0], 0.001f)
+        assertEquals(null, core.countIn)
+    }
+
+    @Test fun `annuler en plein compte a rebours rend la musique tout de suite`() {
+        val core = PlayerCore(Mixer(listOf(rampMusic(44100 * 3))))
+        core.startCountIn(CountIn(4, 22050))
+        renderAll(core, 30000)
+        core.cancelCountIn()
+        core.seek(0)
+        val (l, _) = renderAll(core, 2048)
+        assertEquals(0.1f, l[0], 0.001f)
+    }
+
+    @Test fun `le numero de temps suit le compte a rebours`() {
+        val ci = CountIn(4, 20000)
+        assertEquals(1, ci.beatAt(0))
+        assertEquals(1, ci.beatAt(CountIn.LEAD_FRAMES.toLong() + 19999))
+        assertEquals(2, ci.beatAt(CountIn.LEAD_FRAMES.toLong() + 20000))
+        assertEquals(4, ci.beatAt(CountIn.LEAD_FRAMES.toLong() + 3 * 20000 + 5))
+        assertEquals(0, ci.beatAt(ci.totalFrames))
+    }
+
+    @Test fun `le premier clic est plus aigu que les suivants`() {
+        val ci = CountIn(4, 22050)
+        val core = PlayerCore(Mixer(listOf(rampMusic(44100))))
+        core.startCountIn(ci)
+        val (l, _) = renderAll(core, ci.totalFrames.toInt())
+        val f1 = frequency(l, CountIn.LEAD_FRAMES + 40, CountIn.LEAD_FRAMES + 1200)
+        val f2 = frequency(l, CountIn.LEAD_FRAMES + 22050 + 40, CountIn.LEAD_FRAMES + 22050 + 1200)
+        assertTrue("accent ($f1) plus aigu que le temps 2 ($f2)", f1 > f2 + 200)
+    }
 }

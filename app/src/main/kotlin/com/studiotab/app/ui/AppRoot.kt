@@ -256,6 +256,11 @@ fun AppRoot(vm: MainViewModel) {
                     onExport = vm.player::export,
                     onDismissExport = vm.player::dismissExport,
                     onClearMessage = vm.player::clearMessage,
+                    onCountIn = vm.player::setCountIn,
+                    onNudgeBpm = vm.player::nudgeBpm,
+                    onScaleBpm = vm.player::scaleBpm,
+                    onTapTempo = vm.player::tapTempo,
+                    onDetectTempo = vm.player::detectTempo,
                 ),
             )
             PLUGPRO -> PlugProScreen(

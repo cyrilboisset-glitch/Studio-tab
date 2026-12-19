@@ -109,6 +109,7 @@ class AudioEngine(val core: PlayerCore) {
 
     private fun stopPlaying() {
         fade(1f, 0f)
+        core.cancelCountIn()
         // On revient à la position réellement entendue : le tampon non joué est jeté.
         val queued = queuedFrames()
         track.pause()
