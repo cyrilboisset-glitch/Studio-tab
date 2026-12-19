@@ -41,6 +41,10 @@ class PdfTabOptions(
     val tempo: Int = 100,
     val title: String = "",
     val artist: String = "",
+    /** Utiliser la signature demandée même si le PDF en affiche une (le PDF a pu être mal lu). */
+    val forceSignature: Boolean = false,
+    /** Idem pour le tempo. */
+    val forceTempo: Boolean = false,
 )
 
 class PdfTabReport(
@@ -96,10 +100,10 @@ object PdfTab {
         }
 
         // Signature et tempo : lus dans le PDF s'ils y sont, sinon ceux demandés.
-        val sigFromPdf = staves.firstNotNullOfOrNull { it.signature }
+        val sigFromPdf = if (options.forceSignature) null else staves.firstNotNullOfOrNull { it.signature }
         val num = sigFromPdf?.first ?: options.numerator
         val den = sigFromPdf?.second ?: options.denominator
-        val tempoFromPdf = pages.firstNotNullOfOrNull { findTempo(it) }
+        val tempoFromPdf = if (options.forceTempo) null else pages.firstNotNullOfOrNull { findTempo(it) }
         val tempo = tempoFromPdf ?: options.tempo
         val measureTicks = num * 4 * GP_QUARTER_TICKS / den
 
@@ -149,8 +153,8 @@ object PdfTab {
         val headers = (0 until measureCount).map { GpMeasureHeader(it + 1, num, den, false, 0, 0, null) }
         val song = GpSong(options.title, options.artist, "", tempo, headers, tracks, "5.10")
 
-        if (sigFromPdf == null) warnings += "La signature n'a pas pu être lue dans le PDF : $num/$den a été utilisée. Si c'est faux, relancez la conversion avec la bonne signature."
-        if (tempoFromPdf == null) warnings += "Le tempo n'a pas pu être lu dans le PDF : $tempo BPM a été utilisé."
+        if (sigFromPdf == null && !options.forceSignature) warnings += "La signature n'a pas pu être lue dans le PDF : $num/$den a été utilisée. Si c'est faux, relancez la conversion avec la bonne signature."
+        if (tempoFromPdf == null && !options.forceTempo) warnings += "Le tempo n'a pas pu être lu dans le PDF : $tempo BPM a été utilisé."
         if (dropped > 0) warnings += "$dropped note(s) n'ont pas pu être placées (deux notes sur la même corde au même instant, ou case impossible)."
         if (staves.any { it.noBarlines }) warnings += "Certaines portées n'ont pas de barres de mesure lisibles : elles sont lues comme une seule mesure."
 

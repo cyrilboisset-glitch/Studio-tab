@@ -42,13 +42,32 @@ simulateur d'amplis et d'effets dans l'appli : voir les sections ci-dessous.
   téléphone), il n'y a rien à « envoyer » : utilisez alors le plein écran de la tablature. Le réglage de sortie du son s'applique
   de la même façon.
 
-## Tablatures Guitar Pro (version 0.10.0)
+## Tablatures Guitar Pro (versions 0.10.0 et 0.16.0)
 
 L'appli ne calcule plus de tablatures : elle **lit celles que vous avez**, au format Guitar Pro.
 
-- **Import :** fiche du morceau › « Importer un fichier Guitar Pro » (formats **.gp3, .gp4, .gp5**). Le fichier est vérifié puis
-  copié dans « 4 Tablatures/Artiste - Titre/ ». Guitar Pro 6 (.gpx) et 7/8 (.gp) ne sont pas encore lus : l'appli le dit
-  et demande de les exporter en .gp5.
+- **Import :** fiche du morceau › « Importer un fichier Guitar Pro » (formats **.gp3, .gp4, .gp5** et, depuis 0.16.0,
+  **.gp** de Guitar Pro 7 et 8). Le fichier est vérifié puis copié dans « 4 Tablatures/Artiste - Titre/ ». Guitar Pro 6 (.gpx)
+  n'est pas lu : l'appli le dit et demande de l'exporter en .gp5.
+- **Fichiers .gp (Guitar Pro 7/8) :** ce format n'a pas de spécification publique. Le lecteur suit la structure décrite par
+  d'autres lecteurs libres (archive ZIP, `Content/score.gpif`). Il est vérifié sur une archive écrite à la main d'après cette
+  structure, **pas sur un fichier produit par Guitar Pro** : si un de vos fichiers .gp ne s'ouvre pas ou s'affiche faux,
+  dites-le, avec le fichier si possible. Les pistes sans cordes (piano, voix) sont ignorées ; les notes d'agrément sont ignorées ;
+  le placement du tempo dans une mesure est une estimation.
+- **Convertir un PDF de tablature :** fiche du morceau › « Convertir un PDF de tablature ». L'appli lit le texte et les traits du PDF
+  **sur le téléphone** (PdfBox-Android, licence Apache 2.0) puis écrit une partition **.gp5** dans « 4 Tablatures » et l'ouvre
+  dans le lecteur de tablature, avec défilement synchronisé. Deux sortes de PDF sont lues : ceux exportés par un logiciel de
+  notation (portées dessinées, numéros de cases posés dessus ; Guitar Pro, MuseScore, TuxGuitar…), et les tablatures « en texte »
+  (lignes `e|--0--2--|`). **Un scan ou une photo n'est pas lisible** : l'appli le dit et n'invente rien.
+  - Les **numéros de cases** sont lus tels qu'écrits. Le **rythme est deviné** d'après l'espacement des notes dans la mesure
+    (double-croche la plus proche), les durées sont déduites de l'écart avec la note suivante : c'est une première version à vérifier.
+  - La **signature** et le **tempo** sont lus dans le PDF quand ils y sont ; sinon 4/4 et 100 BPM, modifiables avant d'enregistrer.
+  - Plusieurs portées d'un même système (guitare 1, guitare 2, basse) donnent plusieurs pistes ; les pistes à 4 ou 5 cordes sont
+    des basses. Pas de triolets, d'effets, de reprises ni de voix multiples.
+  - Les triolets ne s'écrivent pas encore en .gp5 (l'écriture le refuse plutôt que d'écrire un fichier faux).
+  - **Vérification :** deux PDF dessinés (portée gravée et tablature en texte) relus avec une bibliothèque PDF indépendante (Apache
+    PDFBox sur ordinateur, même interface que PdfBox-Android) donnent exactement les notes attendues ; le fichier .gp5 écrit est relu
+    par notre lecteur et par PyGuitarPro. **Pas essayé sur de vrais PDF de logiciels, ni sur le téléphone.**
 - **Affichage :** une ligne par corde, une mesure après l'autre, avec le numéro des mesures, le choix de la piste (guitare, basse…),
   un mode plein écran et la mesure et le temps joués surlignés. Les notes liées et fantômes sont entre parenthèses, les notes
   étouffées sont des « x ». Les effets (bends, glissés, harmoniques…) sont lus mais pas dessinés.

@@ -232,6 +232,8 @@ fun SongScreen(
     onPrepare: () -> Unit,
     onCancelPreparation: () -> Unit,
     onImportTab: (android.net.Uri) -> Unit,
+    pdf: com.studiotab.app.tabs.PdfDraft?,
+    pdfActions: PdfActions,
     onOpenTab: () -> Unit,
     onRemoveTab: () -> Unit,
     sounds: com.studiotab.app.profiles.SongSounds.Ui,
@@ -287,7 +289,7 @@ fun SongScreen(
                 }
             }
             SongSoundsCard(sounds, soundActions, showTarget = false)
-            TabCard(hasTabs = song.hasTabs, onImport = onImportTab, onOpen = onOpenTab, onRemove = onRemoveTab)
+            TabCard(hasTabs = song.hasTabs, onImport = onImportTab, pdf = pdf, pdfActions = pdfActions, onOpen = onOpenTab, onRemove = onRemoveTab)
             SeparationCard(song, separation, onAsk = { confirmSeparate = true }, onCancel = onCancelSeparation)
             if (confirmSeparate) {
                 AlertDialog(
@@ -723,19 +725,30 @@ private fun PreparationCard(p: PreparationUi, onPrepare: () -> Unit, onCancel: (
 }
 
 
-/** Import et ouverture de la tablature Guitar Pro du morceau. */
+/** Import, conversion depuis un PDF et ouverture de la tablature Guitar Pro du morceau. */
 @Composable
-private fun TabCard(hasTabs: Boolean, onImport: (android.net.Uri) -> Unit, onOpen: () -> Unit, onRemove: () -> Unit) {
+private fun TabCard(
+    hasTabs: Boolean,
+    onImport: (android.net.Uri) -> Unit,
+    pdf: com.studiotab.app.tabs.PdfDraft?,
+    pdfActions: PdfActions,
+    onOpen: () -> Unit,
+    onRemove: () -> Unit,
+) {
     val picker = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
     ) { uri -> uri?.let(onImport) }
+    val pdfPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri -> uri?.let(pdfActions.onPick) }
     var confirmRemove by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Tablature Guitar Pro", style = MaterialTheme.typography.titleSmall)
             Text(
-                "Importez un fichier .gp3, .gp4 ou .gp5 que vous avez : la tablature défile en suivant le lecteur. " +
-                    "Les fichiers Guitar Pro 6 à 8 (.gpx, .gp) ne sont pas encore pris en charge : exportez-les en .gp5.",
+                "Importez un fichier Guitar Pro (.gp3, .gp4, .gp5, .gp de Guitar Pro 7 ou 8) que vous avez : la tablature défile en suivant le lecteur. " +
+                    "Vous pouvez aussi convertir un PDF de tablature exporté par un logiciel (pas un scan ni une photo) : " +
+                    "l'appli en fait une partition Guitar Pro à vérifier. Les fichiers .gpx (Guitar Pro 6) ne sont pas pris en charge.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -743,9 +756,13 @@ private fun TabCard(hasTabs: Boolean, onImport: (android.net.Uri) -> Unit, onOpe
             OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth()) {
                 Text(if (hasTabs) "Remplacer par un autre fichier Guitar Pro" else "Importer un fichier Guitar Pro")
             }
+            OutlinedButton(onClick = { pdfPicker.launch(arrayOf("application/pdf")) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Convertir un PDF de tablature")
+            }
             if (hasTabs) TextButton(onClick = { confirmRemove = true }) { Text("Supprimer la tablature") }
         }
     }
+    if (pdf != null) PdfConversionDialog(pdf, replacesExisting = hasTabs, actions = pdfActions)
     if (confirmRemove) {
         AlertDialog(
             onDismissRequest = { confirmRemove = false },

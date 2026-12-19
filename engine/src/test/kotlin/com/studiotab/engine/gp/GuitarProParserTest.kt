@@ -68,9 +68,10 @@ class GuitarProParserTest {
     }
 
     @Test fun `les formats non pris en charge donnent un message clair`() {
+        // Une archive illisible (.gp) donne un message, jamais un plantage.
         val gp7 = byteArrayOf('P'.code.toByte(), 'K'.code.toByte(), 3, 4, 0, 0, 0, 0, 0, 0)
         val e1 = runCatching { GuitarProParser.parse(gp7) }.exceptionOrNull()
-        assertTrue(e1 is GpFormatException && e1.message!!.contains("Guitar Pro 7"))
+        assertTrue("$e1", e1 is GpFormatException)
         val gpx = "BCFZ".toByteArray() + ByteArray(20)
         val e2 = runCatching { GuitarProParser.parse(gpx) }.exceptionOrNull()
         assertTrue(e2 is GpFormatException && e2.message!!.contains("Guitar Pro 6"))

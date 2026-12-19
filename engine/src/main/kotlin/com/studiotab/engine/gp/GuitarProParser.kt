@@ -17,7 +17,7 @@ object GuitarProParser {
     fun parse(bytes: ByteArray): GpSong {
         if (bytes.size < 8) throw GpFormatException("Fichier trop court : ce n'est pas un fichier Guitar Pro.")
         if (bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()) {
-            throw GpFormatException("Ce fichier est au format Guitar Pro 7 ou 8 (.gp), pas encore pris en charge. Exportez-le en .gp5 depuis Guitar Pro (Fichier › Exporter).")
+            return GpifReader.parse(bytes)
         }
         if (String(bytes, 0, 4, Charsets.ISO_8859_1).let { it == "BCFZ" || it == "BCFS" }) {
             throw GpFormatException("Ce fichier est au format Guitar Pro 6 (.gpx), pas encore pris en charge. Exportez-le en .gp5 depuis Guitar Pro (Fichier › Exporter).")

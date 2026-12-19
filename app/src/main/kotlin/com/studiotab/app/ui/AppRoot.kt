@@ -65,6 +65,7 @@ fun AppRoot(vm: MainViewModel) {
     androidx.compose.runtime.LaunchedEffect(prepReady, prepStatus is PreparationManager.Status.Running) { vm.refreshPreparedUsage() }
     val updateState by vm.updateState.collectAsState()
     val playerState by vm.player.state.collectAsState()
+    val pdfDraft by vm.tabs.pdf.collectAsState()
     val tabState by vm.tabs.state.collectAsState()
     val plugProUi by vm.plugPro.ui.collectAsState()
     val profilesUi by vm.profiles.ui.collectAsState()
@@ -192,6 +193,14 @@ fun AppRoot(vm: MainViewModel) {
                 sounds = com.studiotab.app.profiles.SongSounds.ui(selectedBase, profilesUi),
                 soundActions = soundActions,
                 onImportTab = { uri -> selectedBase?.let { vm.importTab(it, uri) } },
+                pdf = pdfDraft?.takeIf { it.base == selectedBase },
+                pdfActions = PdfActions(
+                    onPick = { uri -> selectedBase?.let { vm.tabs.startPdf(it, uri) } },
+                    setSignature = vm.tabs::setPdfSignature,
+                    setTempo = vm.tabs::setPdfTempo,
+                    onSave = vm::savePdfTab,
+                    onCancel = vm.tabs::cancelPdf,
+                ),
                 onOpenTab = { selectedBase?.let { vm.tabs.open(it) }; screen = TAB },
                 onRemoveTab = { selectedBase?.let(vm::removeTab) },
                 onPrepare = { selectedBase?.let(vm::prepare) },

@@ -462,6 +462,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun savePdfTab() {
+        viewModelScope.launch {
+            message(container.tabs.savePdf())
+            requestRefresh()
+        }
+    }
+
     fun removeTab(base: String) {
         viewModelScope.launch {
             message(container.tabs.remove(base))

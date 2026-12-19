@@ -20,7 +20,7 @@ object Naming {
     )
 
     /** Tablatures Guitar Pro lisibles par l'appli. */
-    val GUITAR_PRO_EXTENSIONS = setOf("gp3", "gp4", "gp5")
+    val GUITAR_PRO_EXTENSIONS = setOf("gp3", "gp4", "gp5", "gp")
 
     val TAB_EXTENSIONS = setOf("txt", "musicxml", "mid", "midi") + GUITAR_PRO_EXTENSIONS
 
