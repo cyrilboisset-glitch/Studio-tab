@@ -291,3 +291,9 @@ est reconstruite en relisant les dossiers.
 ### Un preset guitare et un preset basse pour chaque morceau (version 0.14.0)
 
 Dans le lecteur, la carte **Sons du Plug Pro pour ce morceau** garde un preset pour la guitare et un pour la basse, avec **Charger** (envoi en direct au Plug Pro, rien n'est enregistré dedans) et **Changer…**. Les presets sont rattachés tout seuls quand leur JSON porte `"morceau"` et `"instrument"` (voir `docs/presets-json.md`), ou choisis à la main. Les choix suivent le morceau s'il est renommé.
+
+### Coller le JSON directement sur le morceau (version 0.15.0)
+
+Sur la fiche d'un morceau (et dans le lecteur), la carte **Sons du Plug Pro pour ce morceau** a deux emplacements, Guitare et Basse. **Coller le JSON** garde le preset pour ce morceau, sans Plug Pro branché et même si le JSON ne cite pas le morceau. Un texte qui contient plusieurs presets donne celui de l'instrument de l'emplacement.
+
+Le preset part au Plug Pro, en direct et sans rien y enregistrer, quand le lecteur est ouvert sur le morceau et que le Plug Pro est connecté (ou se connecte ensuite). L'instrument envoyé est celui choisi à la main (Guitare / Basse) ou, en automatique, d'après la piste coupée dans le mix : basse coupée, preset basse ; guitare coupée, preset guitare ; sinon la guitare. Il ne change pas en cours de morceau. Un interrupteur coupe l'envoi automatique.

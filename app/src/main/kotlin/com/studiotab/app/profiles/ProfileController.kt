@@ -2,7 +2,10 @@ package com.studiotab.app.profiles
 
 import android.content.ContentResolver
 import android.net.Uri
+import com.studiotab.app.player.PlayerController
+import com.studiotab.app.player.PlayerPhase
 import com.studiotab.app.plugpro.PlugProController
+import com.studiotab.app.plugpro.PlugProLink
 import com.studiotab.engine.plugpro.PresetFile
 import com.studiotab.engine.plugpro.PresetImport
 import com.studiotab.engine.plugpro.PresetJson
@@ -13,6 +16,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -34,6 +40,8 @@ data class ImportReport(val ok: Boolean, val title: String, val lines: List<Stri
 
 data class ProfilesUi(
     val items: List<ProfileItem> = emptyList(),
+    /** Envoyer tout seul au Plug Pro le preset du morceau quand on l'ouvre dans le lecteur. */
+    val autoSend: Boolean = true,
     /** Choix faits à la main : morceau → instrument → identifiant du profil. */
     val links: Map<String, Map<String, String>> = emptyMap(),
     val report: ImportReport? = null,
@@ -44,21 +52,62 @@ data class ProfilesUi(
 class ProfileController(
     private val store: ProfileStore,
     private val plugPro: PlugProController,
+    private val player: PlayerController,
     private val resolver: ContentResolver,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _ui = MutableStateFlow(ProfilesUi())
     val ui: StateFlow<ProfilesUi> = _ui
 
+    /** Ce que l'on sait du lecteur : le morceau ouvert, s'il est prêt, et si la basse ou la guitare sont coupées dans le mix. */
+    private data class PlayCtx(val base: String?, val ready: Boolean, val bassSilent: Boolean, val guitarSilent: Boolean)
+
+    /** Le preset déjà envoyé au Plug Pro pour le morceau ouvert, pour ne pas le renvoyer ni changer de son en cours de morceau. */
+    private class Applied(val base: String, val slot: String, val itemId: String, val played: String?)
+
+    private var applied: Applied? = null
+
     init {
         refresh()
+        scope.launch {
+            combine(
+                player.state.map { st ->
+                    PlayCtx(st.base, st.phase == PlayerPhase.READY, SongSounds.silent(st.tracks, "basse"), SongSounds.silent(st.tracks, "guitare"))
+                }.distinctUntilChanged(),
+                // Le Plug Pro est prêt une fois connecté ET ses presets lus : on ne mélange pas nos envois avec cette lecture.
+                plugPro.ui.map { it.link is PlugProLink.State.Ready && !it.loadingPresets }.distinctUntilChanged(),
+                _ui.map { it.copy(report = null, message = null) }.distinctUntilChanged(),
+            ) { ctx, plugReady, ui -> Triple(ctx, plugReady, ui) }
+                .collect { (ctx, plugReady, ui) -> autoSend(ctx, plugReady, ui) }
+        }
+    }
+
+    /**
+     * Envoie au Plug Pro (en direct, sans rien enregistrer dedans) le preset du morceau ouvert : à l'ouverture du lecteur,
+     * à la connexion du Plug Pro, et quand on change ou remplace le preset du morceau. Le choix guitare ou basse
+     * est fait à l'ouverture et ne bouge plus tant que vous ne le changez pas, même si vous coupez une piste ensuite.
+     */
+    private fun autoSend(ctx: PlayCtx, plugReady: Boolean, ui: ProfilesUi) {
+        val base = ctx.base
+        if (base == null || !ctx.ready || !plugReady || !ui.autoSend) { applied = null; return }
+        val picks = SongSounds.resolve(base, ui.items, ui.links)
+        val played = ui.links[base]?.get(ProfileStore.PLAYED)
+        val prev = applied?.takeIf { it.base == base && it.played == played }
+        val slot = prev?.slot ?: SongSounds.targetSlot(picks, played, ctx.bassSilent, ctx.guitarSilent)
+        val pick = slot?.let { picks[it] }
+        if (slot == null || pick == null) { applied = null; return }
+        if (prev != null && prev.itemId == pick.item.id) return
+        val preset = store.list().firstOrNull { it.id == pick.item.id }?.file?.preset ?: return
+        plugPro.applyDraft(preset.copy())
+        applied = Applied(base, slot, pick.item.id, played)
+        say("Son « ${pick.item.name} » (${slot}) envoyé au Plug Pro pour ce morceau. Rien n'est enregistré dans l'appareil.")
     }
 
     private fun refresh() {
         val items = store.list().map {
             ProfileItem(it.id, it.file.name, it.file.instrument, it.file.notes, it.file.preset.summaryLine(), it.file.song, it.modified)
         }
-        _ui.update { it.copy(items = items, links = store.links()) }
+        _ui.update { it.copy(items = items, links = store.links(), autoSend = store.autoSend()) }
     }
 
     fun clearReport() = _ui.update { it.copy(report = null) }
@@ -162,6 +211,65 @@ class ProfileController(
         }
     }
 
+    /**
+     * Colle un JSON pour un morceau et un instrument : le preset est gardé et choisi pour ce morceau, même sans Plug Pro
+     * et même si le texte ne cite pas le morceau. Un texte avec plusieurs presets : celui de cet instrument est retenu.
+     */
+    fun importForSong(base: String, slot: String, text: String) {
+        if (slot !in SongMatch.SLOTS) return
+        if (text.length > MAX_CHARS) {
+            _ui.update { it.copy(report = ImportReport(false, "Texte trop long", listOf("Plus de ${MAX_CHARS / 1_000_000} Mo : ce n'est pas un preset."))) }
+            return
+        }
+        scope.launch {
+            when (val r = PresetJson.parse(text)) {
+                is PresetImport.Failed -> _ui.update {
+                    it.copy(report = ImportReport(false, "Collage refusé : rien n'a été ajouté", r.errors))
+                }
+                is PresetImport.Ok -> when (val pick = SongSounds.pickForSlot(r.presets, slot, base)) {
+                    is SongSounds.PastePick.Fail -> _ui.update {
+                        it.copy(report = ImportReport(false, "Collage refusé : rien n'a été ajouté", listOf(pick.reason)))
+                    }
+                    is SongSounds.PastePick.Ok -> try {
+                        val kept = store.add(pick.file)
+                        store.setLink(base, slot, kept.id)
+                        refresh()
+                        val extra = listOfNotNull(pick.note) + r.warnings.filterNot { it.contains("morceau") }
+                        if (extra.isEmpty()) say("Preset ${slot} « ${kept.file.name} » enregistré pour ce morceau.")
+                        else _ui.update {
+                            it.copy(report = ImportReport(true, "Preset $slot enregistré pour ce morceau", listOf("« ${kept.file.name} » : ${kept.file.preset.summaryLine()}") + extra))
+                        }
+                    } catch (e: Exception) {
+                        _ui.update { it.copy(report = ImportReport(false, "Enregistrement impossible", listOf(e.message ?: "Erreur d'écriture."))) }
+                    }
+                }
+            }
+        }
+    }
+
+    /** L'instrument que l'on joue sur ce morceau : « guitare », « basse », ou null pour laisser l'appli décider d'après la piste coupée. */
+    fun setPlayed(base: String, slot: String?) {
+        scope.launch {
+            try {
+                store.setPlayed(base, slot)
+                refresh()
+            } catch (e: Exception) {
+                say(e.message ?: "Choix impossible.")
+            }
+        }
+    }
+
+    fun setAutoSend(on: Boolean) {
+        scope.launch {
+            try {
+                store.setAutoSend(on)
+                refresh()
+            } catch (e: Exception) {
+                say(e.message ?: "Réglage impossible.")
+            }
+        }
+    }
+
     /** Choisit le profil d'un morceau pour la guitare ou la basse ([id] null : retour au choix automatique, [ProfileStore.NONE] : aucun). */
     fun setSongProfile(base: String, slot: String, id: String?) {
         scope.launch {
@@ -202,7 +310,7 @@ class ProfileController(
      */
     fun load(id: String): Boolean {
         val p = store.list().firstOrNull { it.id == id } ?: return false
-        if (plugPro.ui.value.link !is com.studiotab.app.plugpro.PlugProLink.State.Ready) {
+        if (plugPro.ui.value.link !is PlugProLink.State.Ready) {
             say("Connectez d'abord le Plug Pro (onglet Connexion).")
             return false
         }

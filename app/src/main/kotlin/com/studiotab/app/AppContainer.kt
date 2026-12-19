@@ -49,7 +49,7 @@ class AppContainer(context: Context) {
     val player = PlayerController(context, settings, storage, saf, songDao, preparation, audioRouting)
     val plugPro = PlugProController(PlugProLink(context), settings)
     val profiles = com.studiotab.app.profiles.ProfileController(
-        com.studiotab.app.profiles.ProfileStore(java.io.File(context.filesDir, "profiles")), plugPro, context.contentResolver,
+        com.studiotab.app.profiles.ProfileStore(java.io.File(context.filesDir, "profiles")), plugPro, player, context.contentResolver,
     )
     val analysis = AnalysisController(preparation)
     val liveRig = LiveRig(context)

@@ -60,7 +60,7 @@ class ProfileActions(
     val clearMessage: () -> Unit,
 )
 
-private fun clipboardText(context: Context): String? {
+internal fun clipboardText(context: Context): String? {
     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return null
     return cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
 }
@@ -241,23 +241,26 @@ internal fun ProfilesTab(
             dismissButton = { TextButton(onClick = { deleting = null }) { Text("Annuler") } },
         )
     }
+}
 
-    ui.report?.let { r ->
-        AlertDialog(
-            onDismissRequest = actions.clearReport,
-            title = { Text(r.title) },
-            text = {
-                Column(
-                    Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    if (!r.ok) Text("Corrigez le JSON (ou renvoyez ce message à qui l'a écrit), puis réessayez :", style = MaterialTheme.typography.bodySmall)
-                    r.lines.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
-                }
-            },
-            confirmButton = { Button(onClick = actions.clearReport) { Text("OK") } },
-        )
-    }
+/** Compte rendu d'un import : ce qui est entré, ou chaque problème avec son chemin. Affiché quel que soit l'écran. */
+@Composable
+internal fun ImportReportDialog(report: com.studiotab.app.profiles.ImportReport?, onDismiss: () -> Unit) {
+    val r = report ?: return
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(r.title) },
+        text = {
+            Column(
+                Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (!r.ok) Text("Corrigez le JSON (ou renvoyez ce message à qui l'a écrit), puis réessayez :", style = MaterialTheme.typography.bodySmall)
+                r.lines.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
+            }
+        },
+        confirmButton = { Button(onClick = onDismiss) { Text("OK") } },
+    )
 }
 
 @Composable

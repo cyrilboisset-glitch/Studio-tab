@@ -54,9 +54,9 @@ class ProfileStore(private val root: File) {
         File(root, "$id.json").delete()
         // Les choix qui pointaient vers ce profil sont effacés : un autre profil du même nom ne doit pas en hériter.
         val all = links()
-        if (all.values.any { m -> m.values.any { it == id } }) {
+        if (all.values.any { m -> m.any { (k, v) -> k in SongMatch.SLOTS && v == id } }) {
             writeLinks(
-                all.mapValues { (_, m) -> m.filterValues { it != id } }.filterValues { it.isNotEmpty() },
+                all.mapValues { (_, m) -> m.filter { (k, v) -> !(k in SongMatch.SLOTS && v == id) } }.filterValues { it.isNotEmpty() },
             )
         }
     }
@@ -75,7 +75,9 @@ class ProfileStore(private val root: File) {
             if (base !is String || slots !is Map<*, *>) continue
             val m = LinkedHashMap<String, String>()
             for ((slot, id) in slots) {
-                if (slot in SongMatch.SLOTS && id is String && (id == NONE || id.matches(ID))) m[slot as String] = id
+                if (id !is String) continue
+                if (slot in SongMatch.SLOTS && (id == NONE || id.matches(ID))) m[slot as String] = id
+                else if (slot == PLAYED && id in SongMatch.SLOTS) m[PLAYED] = id
             }
             if (m.isNotEmpty()) out[base] = m
         }
@@ -86,9 +88,19 @@ class ProfileStore(private val root: File) {
     fun setLink(base: String, slot: String, value: String?) {
         require(slot in SongMatch.SLOTS)
         require(value == null || value == NONE || value.matches(ID))
+        setKey(base, slot, value)
+    }
+
+    /** L'instrument que l'on joue sur ce morceau (« guitare » ou « basse »), ou null pour laisser l'appli décider d'après la piste coupée. */
+    fun setPlayed(base: String, slot: String?) {
+        require(slot == null || slot in SongMatch.SLOTS)
+        setKey(base, PLAYED, slot)
+    }
+
+    private fun setKey(base: String, key: String, value: String?) {
         val all = LinkedHashMap(links().mapValues { LinkedHashMap(it.value) })
         val m = all.getOrPut(base) { LinkedHashMap() }
-        if (value == null) m.remove(slot) else m[slot] = value
+        if (value == null) m.remove(key) else m[key] = value
         if (m.isEmpty()) all.remove(base)
         writeLinks(all)
     }
@@ -100,6 +112,26 @@ class ProfileStore(private val root: File) {
         val m = all.remove(oldBase) ?: return
         all[newBase] = m
         writeLinks(all)
+    }
+
+    // ------------------------------------------------------------------ options
+
+    /** Envoyer tout seul au Plug Pro le preset du morceau quand on l'ouvre dans le lecteur (oui par défaut). */
+    fun autoSend(): Boolean {
+        val f = File(root, OPTIONS_FILE)
+        if (!f.isFile) return true
+        val m = try { MiniJson.parse(f.readText()) as? Map<*, *> } catch (_: Exception) { null }
+        return (m?.get("envoiAuto") as? Boolean) ?: true
+    }
+
+    fun setAutoSend(on: Boolean) {
+        root.mkdirs()
+        val tmp = File(root, "$OPTIONS_FILE.tmp")
+        tmp.writeText(MiniJson.write(linkedMapOf("envoiAuto" to on)))
+        if (!tmp.renameTo(File(root, OPTIONS_FILE))) {
+            tmp.delete()
+            throw java.io.IOException("Impossible d'enregistrer l'option.")
+        }
     }
 
     private fun writeLinks(all: Map<String, Map<String, String>>) {
@@ -122,6 +154,10 @@ class ProfileStore(private val root: File) {
     companion object {
         private val ID = Regex("[a-z0-9-]{1,60}")
         private const val LINKS_FILE = "liens.txt"
+        private const val OPTIONS_FILE = "options.txt"
+
+        /** Clé, dans le choix d'un morceau, de l'instrument que l'on joue. */
+        const val PLAYED = "joue"
 
         /** Valeur d'un choix « aucun preset pour ce morceau et cet instrument ». */
         const val NONE = "-"

@@ -234,6 +234,8 @@ fun SongScreen(
     onImportTab: (android.net.Uri) -> Unit,
     onOpenTab: () -> Unit,
     onRemoveTab: () -> Unit,
+    sounds: com.studiotab.app.profiles.SongSounds.Ui,
+    soundActions: SoundActions,
 ) {
     var confirmSeparate by remember { mutableStateOf(false) }
     Scaffold(
@@ -284,6 +286,7 @@ fun SongScreen(
                     Text("Analyser le son (guitare / basse)")
                 }
             }
+            SongSoundsCard(sounds, soundActions, showTarget = false)
             TabCard(hasTabs = song.hasTabs, onImport = onImportTab, onOpen = onOpenTab, onRemove = onRemoveTab)
             SeparationCard(song, separation, onAsk = { confirmSeparate = true }, onCancel = onCancelSeparation)
             if (confirmSeparate) {

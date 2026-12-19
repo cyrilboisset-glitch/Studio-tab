@@ -120,4 +120,37 @@ class ProfileStoreTest {
         store.add(PresetFile("Hysteria", "basse", null, PlugProPreset.defaults(), song = "Muse - Hysteria"))
         assertEquals("Muse - Hysteria", store.list().single().file.song)
     }
+
+    @Test
+    fun playedInstrumentIsRememberedMovedAndNotMistakenForAProfile() {
+        // Un profil dont l'identifiant est « guitare » ne doit pas être confondu avec le choix « je joue la guitare ».
+        val g = store.add(file("Guitare"))
+        assertEquals("guitare", g.id)
+        store.setLink("Morceau", "basse", g.id)
+        store.setPlayed("Morceau", "guitare")
+        assertEquals("guitare", store.links()["Morceau"]?.get("joue"))
+
+        store.delete(g.id)
+        assertEquals(mapOf("joue" to "guitare"), store.links()["Morceau"])
+
+        store.moveLinks("Morceau", "Morceau (2)")
+        assertEquals("guitare", store.links()["Morceau (2)"]?.get("joue"))
+
+        store.setPlayed("Morceau (2)", null)
+        assertTrue(store.links().isEmpty())
+        var refused = false
+        try { store.setPlayed("X", "piano") } catch (_: IllegalArgumentException) { refused = true }
+        assertTrue(refused)
+    }
+
+    @Test
+    fun autoSendIsOnByDefaultAndRemembered() {
+        assertTrue(store.autoSend())
+        store.setAutoSend(false)
+        assertTrue(!store.autoSend())
+        store.setAutoSend(true)
+        assertTrue(store.autoSend())
+        File(dir, "profiles/options.txt").writeText("pas du json")
+        assertTrue(store.autoSend()) // fichier abîmé : retour à la valeur par défaut
+    }
 }

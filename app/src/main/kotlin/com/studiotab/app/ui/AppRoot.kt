@@ -126,6 +126,15 @@ fun AppRoot(vm: MainViewModel) {
         }
     }
 
+    val soundActions = SoundActions(
+        load = { id -> vm.profiles.load(id) },
+        choose = vm.profiles::setSongProfile,
+        openEditor = { plugProTab = 2; screen = PLUGPRO },
+        paste = vm.profiles::importForSong,
+        setPlayed = vm.profiles::setPlayed,
+        setAutoSend = vm.profiles::setAutoSend,
+    )
+
     // Les messages des profils (par exemple « chargé dans l'éditeur ») s'affichent aussi hors de l'écran Plug Pro.
     LaunchedEffect(profilesUi.message, screen) {
         val text = profilesUi.message
@@ -180,6 +189,8 @@ fun AppRoot(vm: MainViewModel) {
                         error = prepFailures[b],
                     )
                 },
+                sounds = com.studiotab.app.profiles.SongSounds.ui(selectedBase, profilesUi),
+                soundActions = soundActions,
                 onImportTab = { uri -> selectedBase?.let { vm.importTab(it, uri) } },
                 onOpenTab = { selectedBase?.let { vm.tabs.open(it) }; screen = TAB },
                 onRemoveTab = { selectedBase?.let(vm::removeTab) },
@@ -267,12 +278,13 @@ fun AppRoot(vm: MainViewModel) {
             PLAYER -> PlayerScreen(
                 state = playerState,
                 studio = studioUi,
-                sounds = com.studiotab.app.profiles.SongSounds.ui(playerState.base, profilesUi),
-                soundActions = SoundActions(
-                    load = { id -> vm.profiles.load(id) },
-                    choose = vm.profiles::setSongProfile,
-                    openEditor = { plugProTab = 2; screen = PLUGPRO },
+                sounds = com.studiotab.app.profiles.SongSounds.ui(
+                    playerState.base,
+                    profilesUi,
+                    bassSilent = com.studiotab.app.profiles.SongSounds.silent(playerState.tracks, "basse"),
+                    guitarSilent = com.studiotab.app.profiles.SongSounds.silent(playerState.tracks, "guitare"),
                 ),
+                soundActions = soundActions,
                 snackbar = snackbar,
                 studioActions = StudioActions(
                     onRecord = vm.studio::startRecording,
@@ -469,6 +481,8 @@ fun AppRoot(vm: MainViewModel) {
     folderFallback?.let { event ->
         FolderContentsDialog(event = event, onDismiss = { folderFallback = null })
     }
+
+    ImportReportDialog(profilesUi.report, onDismiss = vm.profiles::clearReport)
 
     if (showRename) {
         val song = songs.firstOrNull { it.baseName == selectedBase }

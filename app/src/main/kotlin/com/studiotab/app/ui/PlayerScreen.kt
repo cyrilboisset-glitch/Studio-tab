@@ -215,7 +215,7 @@ private fun Ready(
         }
     }
 
-    SongSoundsCard(sounds, soundActions)
+    SongSoundsCard(sounds, soundActions, showTarget = true)
 
     StudioCard(studio, studioActions)
 
