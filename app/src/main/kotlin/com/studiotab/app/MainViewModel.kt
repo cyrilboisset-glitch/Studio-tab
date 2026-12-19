@@ -476,6 +476,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun notify(text: String) = message(text)
 
+    fun audioReport(): String = container.audioRouting.report()
+
     private fun message(text: String) {
         _events.trySend(UiEvent.Message(text))
     }

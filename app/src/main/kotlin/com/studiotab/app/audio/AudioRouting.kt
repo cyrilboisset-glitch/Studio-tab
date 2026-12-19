@@ -4,6 +4,8 @@ import android.content.Context
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.hardware.usb.UsbConstants
+import android.hardware.usb.UsbManager
 import android.media.AudioTrack
 import android.os.Handler
 import android.os.Looper
@@ -17,6 +19,7 @@ import java.util.concurrent.CopyOnWriteArrayList
  */
 class AudioRouting(context: Context) {
     private val manager = context.getSystemService(AudioManager::class.java)
+    private val usb = context.getSystemService(UsbManager::class.java)
 
     @Volatile private var mode = OutputMode.PLUG
     private val listeners = CopyOnWriteArrayList<() -> Unit>()
@@ -54,6 +57,41 @@ class AudioRouting(context: Context) {
         }
     }
 
+    /**
+     * Ce qu'Android voit : toutes les sorties audio, la sortie retenue, et les appareils USB branchés (avec ou sans interface
+     * audio). Sert à comprendre pourquoi le son ne sort pas par le Plug Pro.
+     */
+    fun report(): String = buildString {
+        val devices = outputs()
+        appendLine("Sorties audio vues par Android :")
+        if (devices.isEmpty()) appendLine("  (aucune)")
+        for (d in devices) appendLine("  • ${typeLabel(d.type)} · ${d.productName?.toString().orEmpty().ifBlank { "sans nom" }} · n°${d.id}")
+        appendLine("Sortie retenue : ${_route.value.label}")
+        appendLine()
+        val usbDevices = usb?.deviceList?.values.orEmpty()
+        appendLine("Appareils USB branchés : ${usbDevices.size}")
+        for (u in usbDevices) {
+            val audio = (0 until u.interfaceCount).any { u.getInterface(it).interfaceClass == UsbConstants.USB_CLASS_AUDIO }
+            appendLine("  • %04x:%04x · interface audio : %s".format(u.vendorId, u.productId, if (audio) "oui" else "non"))
+        }
+        if (usbDevices.isEmpty()) {
+            appendLine("  Aucun : le téléphone ne se comporte pas en hôte USB (câble, ou réglage USB du téléphone).")
+        }
+    }.trimEnd()
+
+    private fun typeLabel(type: Int): String = when (type) {
+        AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "haut-parleur du téléphone"
+        AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> "écouteur du téléphone"
+        AudioDeviceInfo.TYPE_USB_DEVICE -> "USB"
+        AudioDeviceInfo.TYPE_USB_HEADSET -> "casque USB"
+        AudioDeviceInfo.TYPE_USB_ACCESSORY -> "accessoire USB"
+        AudioDeviceInfo.TYPE_BLUETOOTH_A2DP -> "Bluetooth audio"
+        AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_BLE_SPEAKER -> "Bluetooth LE audio"
+        AudioDeviceInfo.TYPE_HDMI, AudioDeviceInfo.TYPE_HDMI_ARC, AudioDeviceInfo.TYPE_HDMI_EARC -> "HDMI"
+        AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES -> "casque filaire"
+        else -> "type $type"
+    }
+
     fun addListener(listener: () -> Unit) { listeners += listener }
     fun removeListener(listener: () -> Unit) { listeners -= listener }
 
@@ -71,7 +109,7 @@ class AudioRouting(context: Context) {
     private fun candidate(d: AudioDeviceInfo) = OutCandidate(d.id, kindOf(d.type), d.productName?.toString().orEmpty())
 
     private fun kindOf(type: Int): OutKind = when (type) {
-        AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET -> OutKind.USB
+        AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_ACCESSORY -> OutKind.USB
         AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_BLE_SPEAKER -> OutKind.BLUETOOTH
         AudioDeviceInfo.TYPE_HDMI, AudioDeviceInfo.TYPE_HDMI_ARC, AudioDeviceInfo.TYPE_HDMI_EARC -> OutKind.HDMI
         AudioDeviceInfo.TYPE_REMOTE_SUBMIX, AudioDeviceInfo.TYPE_IP -> OutKind.REMOTE

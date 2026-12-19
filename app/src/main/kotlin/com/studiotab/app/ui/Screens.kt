@@ -485,6 +485,7 @@ fun SettingsScreen(
     onClearPrepared: () -> Unit,
     audioRoute: String,
     onAudioOutput: (String) -> Unit,
+    audioReport: () -> String,
     onRefresh: () -> Unit,
     updateState: UpdateState,
     onCheckUpdate: () -> Unit,
@@ -561,6 +562,11 @@ fun SettingsScreen(
                         FilterChip(selected = settings.audioOutput == "system", onClick = { onAudioOutput("system") }, label = { Text("Choix d'Android") })
                     }
                     Text("Sortie actuelle : $audioRoute")
+                    var report by remember { mutableStateOf<String?>(null) }
+                    OutlinedButton(onClick = { report = if (report == null) audioReport() else null }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (report == null) "Que voit Android ? (diagnostic)" else "Masquer le diagnostic")
+                    }
+                    report?.let { Text(it, style = MaterialTheme.typography.bodySmall, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace) }
                 }
             }
             BackgroundHelpCard()

@@ -366,6 +366,7 @@ fun AppRoot(vm: MainViewModel) {
                 onClearPrepared = vm::clearPrepared,
                 audioRoute = audioRoute.label,
                 onAudioOutput = vm::setAudioOutput,
+                audioReport = vm::audioReport,
                 onRefresh = vm::requestRefresh,
                 updateState = updateState,
                 onCheckUpdate = vm::checkUpdate,
