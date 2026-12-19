@@ -483,6 +483,8 @@ fun SettingsScreen(
     preparedUsedMb: Long,
     onPreparedLimit: (Int) -> Unit,
     onClearPrepared: () -> Unit,
+    audioRoute: String,
+    onAudioOutput: (String) -> Unit,
     onRefresh: () -> Unit,
     updateState: UpdateState,
     onCheckUpdate: () -> Unit,
@@ -543,6 +545,22 @@ fun SettingsScreen(
                         }
                     }
                     OutlinedButton(onClick = onClearPrepared, modifier = Modifier.fillMaxWidth()) { Text("Supprimer les pistes préparées") }
+                }
+            }
+            ElevatedCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Sortie du son", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Le son du lecteur peut être verrouillé sur le Plug Pro (USB, ou Bluetooth audio), même si une télé est " +
+                            "branchée ou diffusée. L'appli n'envoie à la télé que l'image de la tablature.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = settings.audioOutput != "system", onClick = { onAudioOutput("plug") }, label = { Text("Plug Pro d'abord") })
+                        FilterChip(selected = settings.audioOutput == "system", onClick = { onAudioOutput("system") }, label = { Text("Choix d'Android") })
+                    }
+                    Text("Sortie actuelle : $audioRoute")
                 }
             }
             BackgroundHelpCard()

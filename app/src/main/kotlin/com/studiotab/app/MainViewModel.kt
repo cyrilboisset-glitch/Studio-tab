@@ -31,6 +31,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -63,6 +64,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val separationStatus: StateFlow<SeparationManager.Status> = container.separation.status
+    val tvCast = container.tvCast
+    val audioRoute = container.audioRouting.route
     val separationQueue: StateFlow<List<String>> = container.separation.queued
     val separationFailures: StateFlow<Map<String, String>> = container.separation.failures
 
@@ -153,6 +156,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     init {
         // Détection pendant que l'appli est ouverte : médiathèque audio + dossier « 1 Sources ».
         resolver.registerContentObserver(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, true, observer)
+        // La sortie du son suit toujours le réglage, même avant la première ouverture du lecteur.
+        viewModelScope.launch {
+            container.settings.data.map { it.audioOutput }.distinctUntilChanged()
+                .collect { container.audioRouting.setMode(com.studiotab.app.audio.OutputMode.fromKey(it)) }
+        }
         viewModelScope.launch {
             for (request in refreshRequests) {
                 doRefresh()
@@ -456,6 +464,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             requestRefresh()
         }
     }
+
+    fun setTv(on: Boolean) = container.tvCast.setEnabled(on)
+
+    fun setAudioOutput(key: String) {
+        viewModelScope.launch {
+            container.settings.setAudioOutput(key)
+            container.audioRouting.setMode(com.studiotab.app.audio.OutputMode.fromKey(key))
+        }
+    }
+
+    fun notify(text: String) = message(text)
 
     private fun message(text: String) {
         _events.trySend(UiEvent.Message(text))

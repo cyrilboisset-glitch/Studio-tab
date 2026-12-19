@@ -20,6 +20,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.studiotab.app.MainActivity
 import com.studiotab.app.MainViewModel
+import com.studiotab.app.cast.TvPresentationEffect
+import com.studiotab.app.tabs.TabPhase
 import com.studiotab.app.UiEvent
 import com.studiotab.app.analysis.AnalysisPhase
 import com.studiotab.app.plugpro.PlugProLink
@@ -70,6 +72,9 @@ fun AppRoot(vm: MainViewModel) {
     val simUi by vm.sim.ui.collectAsState()
     val correctionUi by vm.correction.ui.collectAsState()
     val rigUi by vm.sim.rig.ui.collectAsState()
+    val tvDisplays by vm.tvCast.displays.collectAsState()
+    val tvOn by vm.tvCast.enabled.collectAsState()
+    val audioRoute by vm.audioRoute.collectAsState()
 
     val snackbar = remember { SnackbarHostState() }
     var screen by rememberSaveable { mutableStateOf(LIBRARY) }
@@ -97,6 +102,12 @@ fun AppRoot(vm: MainViewModel) {
 
     val rootOk = remember(current.rootTree) { StorageRepository.hasPermission(context, current.rootTree) }
     val setupNeeded = !current.onboardingDone || !rootOk
+
+    // La télé reste allumée sur la tablature même quand on change d'écran sur le téléphone (par exemple pour régler le mix).
+    val tvDisplay = remember(tvDisplays) { tvDisplays.firstOrNull()?.let { vm.tvCast.display(it.id) } }
+    TvPresentationEffect(display = tvDisplay, enabled = tvOn && tabState.phase == TabPhase.READY && tabState.song != null) {
+        StudioTabTheme { TvTabContent(tabState, playerState) }
+    }
 
     LaunchedEffect(navigateTo, setupNeeded) {
         val destination = navigateTo
@@ -271,6 +282,7 @@ fun AppRoot(vm: MainViewModel) {
             TAB -> TabScreen(
                 tab = tabState,
                 player = playerState,
+                tv = TvUi(tvDisplays, tvOn, audioRoute.label, audioRoute.tvRisk),
                 snackbar = snackbar,
                 actions = TabActions(
                     onBack = { screen = SONG },
@@ -284,6 +296,12 @@ fun AppRoot(vm: MainViewModel) {
                     onResetSync = vm.tabs::resetSync,
                     onDetectTempo = vm.player::detectTempo,
                     onClearPlayerMessage = vm.player::clearMessage,
+                    onToggleTv = vm::setTv,
+                    onCastSettings = {
+                        if (!openCastSettings(context)) {
+                            vm.notify("Ouvrez le panneau rapide d'Android et touchez « Diffuser » (ou Cast, Smart View), puis choisissez la télé.")
+                        }
+                    },
                 ),
             )
             PLUGPRO -> PlugProScreen(
@@ -346,6 +364,8 @@ fun AppRoot(vm: MainViewModel) {
                 preparedUsedMb = preparedUsedMb,
                 onPreparedLimit = vm::setPreparedLimit,
                 onClearPrepared = vm::clearPrepared,
+                audioRoute = audioRoute.label,
+                onAudioOutput = vm::setAudioOutput,
                 onRefresh = vm::requestRefresh,
                 updateState = updateState,
                 onCheckUpdate = vm::checkUpdate,
@@ -423,4 +443,14 @@ fun AppRoot(vm: MainViewModel) {
             showRename = false
         }
     }
+}
+
+/** Ouvre les réglages de diffusion d'Android ; faux si ce téléphone n'a pas cet écran. */
+private fun openCastSettings(context: android.content.Context): Boolean = try {
+    context.startActivity(android.content.Intent(android.provider.Settings.ACTION_CAST_SETTINGS))
+    true
+} catch (_: android.content.ActivityNotFoundException) {
+    false
+} catch (_: SecurityException) {
+    false
 }

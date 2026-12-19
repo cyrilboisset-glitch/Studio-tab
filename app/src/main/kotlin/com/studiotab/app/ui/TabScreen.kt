@@ -33,6 +33,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -63,6 +64,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.studiotab.app.cast.TvDisplay
 import com.studiotab.app.domain.TabSync
 import com.studiotab.app.player.PlayerPhase
 import com.studiotab.app.player.PlayerState
@@ -88,11 +90,23 @@ class TabActions(
     val onResetSync: () -> Unit,
     val onDetectTempo: () -> Unit,
     val onClearPlayerMessage: () -> Unit,
+    val onToggleTv: (Boolean) -> Unit,
+    val onCastSettings: () -> Unit,
+)
+
+/** Ce que l'écran sait de la télé et de la sortie du son. */
+data class TvUi(
+    val displays: List<TvDisplay> = emptyList(),
+    val enabled: Boolean = false,
+    /** Sortie du son en clair, par exemple « Plug Pro (USB) ». */
+    val audioRoute: String = "",
+    /** Une télé est connectée et le son n'est pas verrouillé ailleurs : elle pourrait le recevoir. */
+    val tvAudioRisk: Boolean = false,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TabScreen(tab: TabState, player: PlayerState, snackbar: SnackbarHostState, actions: TabActions) {
+fun TabScreen(tab: TabState, player: PlayerState, tv: TvUi, snackbar: SnackbarHostState, actions: TabActions) {
     var fullscreen by rememberSaveable { mutableStateOf(false) }
     // Les erreurs du lecteur (par exemple : pistes pas encore séparées) s'affichent ici aussi.
     LaunchedEffect(player.message, player.base == tab.base) {
@@ -132,16 +146,17 @@ fun TabScreen(tab: TabState, player: PlayerState, snackbar: SnackbarHostState, a
                     Text("Tablature illisible", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
                     Text(tab.error ?: "Erreur inconnue.", color = MaterialTheme.colorScheme.error)
                 }
-                TabPhase.READY -> if (song != null) Ready(tab, song, player, actions, onFullscreen = { fullscreen = true })
+                TabPhase.READY -> if (song != null) Ready(tab, song, player, tv, actions, onFullscreen = { fullscreen = true })
             }
         }
     }
 }
 
 @Composable
-private fun ColumnScope.Ready(tab: TabState, song: GpSong, player: PlayerState, actions: TabActions, onFullscreen: () -> Unit) {
+private fun ColumnScope.Ready(tab: TabState, song: GpSong, player: PlayerState, tv: TvUi, actions: TabActions, onFullscreen: () -> Unit) {
     val synced = player.base == tab.base && player.phase == PlayerPhase.READY
     var showSync by rememberSaveable { mutableStateOf(false) }
+    var showTv by rememberSaveable { mutableStateOf(false) }
 
     Column(Modifier.padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -156,10 +171,16 @@ private fun ColumnScope.Ready(tab: TabState, song: GpSong, player: PlayerState, 
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        TextButton(onClick = { showSync = !showSync }) { Text(if (showSync) "Masquer le calage" else "Caler sur la musique…") }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            TextButton(onClick = { showSync = !showSync }) { Text(if (showSync) "Masquer le calage" else "Caler sur la musique…") }
+            TextButton(onClick = { showTv = !showTv }) {
+                Text(if (showTv) "Masquer la télé" else if (tv.enabled) "Télé : activée" else "Afficher sur la télé…")
+            }
+        }
         if (showSync) SyncPanel(tab, song, player, synced, actions)
+        if (showTv) TvPanel(tv, actions)
     }
-    Measures(tab, song, player, synced, actions, maxFontSp = 18f, modifier = Modifier.weight(1f))
+    Measures(tab, song, player, synced, actions.onSeekMs, maxFontSp = 18f, targetChars = TARGET_CHARS, modifier = Modifier.weight(1f))
     Text(
         "Tablature importée d'un fichier Guitar Pro : elle suit la partition, pas forcément l'enregistrement. " +
             "Calez-la avec « Caler sur la musique ».",
@@ -267,8 +288,9 @@ private fun Measures(
     song: GpSong,
     player: PlayerState,
     synced: Boolean,
-    actions: TabActions,
+    onSeekMs: ((Long) -> Unit)?,
     maxFontSp: Float,
+    targetChars: Int,
     modifier: Modifier = Modifier,
 ) {
     val track: GpTrack = song.tracks.getOrNull(tab.trackIndex) ?: return
@@ -277,8 +299,8 @@ private fun Measures(
     val labelWidth = labels.maxOf { it.length }
     val sync = tab.sync
 
-    val rows = remember(track) {
-        val room = TARGET_CHARS - labelWidth - 2
+    val rows = remember(track, targetChars) {
+        val room = targetChars - labelWidth - 2
         val texts = (0 until track.measureCount).map { TabLayout.measure(track, it, room) }
         val out = ArrayList<RowLayout>()
         var current = ArrayList<Int>()
@@ -313,7 +335,7 @@ private fun Measures(
     val strong = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
     BoxWithConstraints(modifier.fillMaxSize()) {
         val usable = with(density) { (maxWidth - 36.dp).toPx() }
-        val baseSp = with(density) { (usable / (TARGET_CHARS * 0.62f)).toSp() }.value.coerceIn(8f, maxFontSp)
+        val baseSp = with(density) { (usable / (targetChars * 0.62f)).toSp() }.value.coerceIn(8f, maxFontSp)
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 64.dp),
@@ -327,9 +349,9 @@ private fun Measures(
                 val text = rowText(track, labels, labelWidth, row, currentMeasure, currentBeat, primary, strong)
                 Column(
                     Modifier.fillMaxWidth().then(
-                        if (synced) Modifier.clickable {
+                        if (synced && onSeekMs != null) Modifier.clickable {
                             val first = row.measures.first()
-                            timeline.startMsOfMeasure(first)?.let { start -> actions.onSeekMs((start / sync.scale).roundToLong() + sync.offsetMs) }
+                            timeline.startMsOfMeasure(first)?.let { start -> onSeekMs((start / sync.scale).roundToLong() + sync.offsetMs) }
                         } else Modifier,
                     ),
                 ) {
@@ -386,6 +408,68 @@ private fun rowText(
     }
 }
 
+// ───────────────────────── Télé ─────────────────────────
+
+@Composable
+private fun TvPanel(tv: TvUi, actions: TabActions) {
+    ElevatedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Tablature sur la télé", style = MaterialTheme.typography.titleSmall)
+            val first = tv.displays.firstOrNull()
+            if (first == null) {
+                Text("Aucun second écran détecté. Branchez la télé ou lancez la diffusion d'écran d'Android, puis revenez ici.")
+                Button(onClick = actions.onCastSettings, modifier = Modifier.fillMaxWidth()) { Text("Connecter une télé (réglages Android)") }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Switch(checked = tv.enabled, onCheckedChange = actions.onToggleTv)
+                    Text("Afficher la tablature sur « ${first.name} »", modifier = Modifier.weight(1f))
+                }
+            }
+            Text(
+                "Seule l'image de la tablature va à la télé, en grand, et elle suit le lecteur. Le téléphone garde son écran : " +
+                    "vous pouvez changer les pistes ou la vitesse pendant ce temps. Aucun son n'est envoyé à la télé par l'appli.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text("Son : ${tv.audioRoute}", style = MaterialTheme.typography.bodyMedium)
+            if (tv.tvAudioRisk) {
+                Text(
+                    "Attention : le son n'est pas verrouillé sur le Plug Pro, donc Android peut l'envoyer à la télé. " +
+                        "Réglages › Sortie du son › « Plug Pro d'abord », avec le Plug Pro branché en USB ou connecté en Bluetooth audio.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+    }
+}
+
+/** Ce que voit la télé : titre, piste, et la tablature en grand qui suit le lecteur. Aucune commande, aucun toucher. */
+@Composable
+fun TvTabContent(tab: TabState, player: PlayerState) {
+    val song = tab.song ?: return
+    val synced = player.base == tab.base && player.phase == PlayerPhase.READY
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = 32.dp, vertical = 20.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                listOf(song.title, song.artist).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "Tablature" },
+                style = MaterialTheme.typography.headlineSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                "${song.tracks.getOrNull(tab.trackIndex)?.name.orEmpty()} · ♩ = ${song.tempo}",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Measures(tab, song, player, synced, onSeekMs = null, maxFontSp = 56f, targetChars = TV_TARGET_CHARS, modifier = Modifier.weight(1f))
+    }
+}
+
+private const val TV_TARGET_CHARS = 60
+
 // ───────────────────────── Plein écran ─────────────────────────
 
 @Composable
@@ -409,7 +493,7 @@ private fun FullscreenTab(tab: TabState, song: GpSong, player: PlayerState, acti
             )
             OutlinedButton(onClick = onExit) { Text("Quitter") }
         }
-        Measures(tab, song, player, synced, actions, maxFontSp = 26f, modifier = Modifier.weight(1f))
+        Measures(tab, song, player, synced, actions.onSeekMs, maxFontSp = 26f, targetChars = TARGET_CHARS, modifier = Modifier.weight(1f))
     }
 }
 

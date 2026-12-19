@@ -4,6 +4,7 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.os.Process
+import com.studiotab.app.audio.AudioRouting
 import com.studiotab.engine.Htdemucs
 import com.studiotab.engine.PlayerCore
 
@@ -11,10 +12,13 @@ import com.studiotab.engine.PlayerCore
  * Envoie le son de [PlayerCore] à la carte son (AudioTrack, flottants stéréo 44,1 kHz) depuis un thread dédié.
  * La mise en pause et la reprise se font en fondu pour éviter les claquements.
  */
-class AudioEngine(val core: PlayerCore) {
+class AudioEngine(val core: PlayerCore, private val routing: AudioRouting? = null) {
     private val track: AudioTrack
     private val thread: Thread
     private val wake = Object()
+
+    /** Réapplique la sortie voulue quand un appareil audio apparaît ou disparaît, ou quand le réglage change. */
+    private val reroute: () -> Unit = { routing?.applyTo(track) }
 
     @Volatile private var wantPlay = false
     @Volatile private var running = true
@@ -33,6 +37,8 @@ class AudioEngine(val core: PlayerCore) {
                 AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    // Ni une diffusion d'écran ni une autre appli ne peuvent capter ce son : il ne sort que par la sortie choisie.
+                    .setAllowedCapturePolicy(AudioAttributes.ALLOW_CAPTURE_BY_NONE)
                     .build(),
             )
             .setAudioFormat(
@@ -45,6 +51,8 @@ class AudioEngine(val core: PlayerCore) {
             .setBufferSizeInBytes(bytes)
             .setTransferMode(AudioTrack.MODE_STREAM)
             .build()
+        routing?.applyTo(track)
+        routing?.addListener(reroute)
         thread = Thread({ loop() }, "studiotab-audio").also { it.start() }
     }
 
@@ -131,6 +139,7 @@ class AudioEngine(val core: PlayerCore) {
     fun release() {
         running = false
         signal(false)
+        routing?.removeListener(reroute)
         try { thread.join(1000) } catch (_: InterruptedException) {}
         try { track.stop() } catch (_: Exception) {}
         track.release()

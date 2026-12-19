@@ -1,5 +1,8 @@
 package com.studiotab.app.player
 
+import com.studiotab.app.audio.AudioRouting
+import com.studiotab.app.audio.OutputMode
+
 import android.content.Context
 import android.content.Intent
 import android.media.AudioFocusRequest
@@ -88,6 +91,7 @@ class PlayerController(
     private val saf: Saf,
     private val songs: SongDao,
     private val preparation: PreparationManager,
+    private val routing: AudioRouting,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val _state = MutableStateFlow(PlayerState())
@@ -162,7 +166,8 @@ class PlayerController(
         core = pc
         loopStart = null
         loopEnd = null
-        engine = AudioEngine(pc)
+        routing.setMode(OutputMode.fromKey(settings.current().audioOutput))
+        engine = AudioEngine(pc, routing)
 
         _state.update {
             it.copy(

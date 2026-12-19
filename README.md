@@ -14,6 +14,18 @@ Bluetooth (phase 5, ci-dessous) ; (2) plus tard, simuler amplis et effets dans l
 Phase 6 : analyser le son d'une piste pour proposer un preset au Plug Pro ; boucle de correction par USB-C (6b) ;
 simulateur d'amplis et d'effets dans l'appli : voir les sections ci-dessous.
 
+## Tablature sur la télé, son sur le Plug Pro (version 0.11.0)
+
+- **Image seulement.** Depuis l'écran de la tablature, « Afficher sur la télé… » envoie la tablature en grand sur un second
+  écran (télé en HDMI ou USB-C vidéo, ou diffusion sans fil que le téléphone expose comme second écran). Elle suit le
+  lecteur ; le téléphone garde son propre écran. L'appli n'envoie aucun son à la télé.
+- **Son verrouillé.** Réglages › « Sortie du son » › « Plug Pro d'abord » (par défaut) dirige le lecteur vers le Plug Pro :
+  USB d'abord, puis Bluetooth audio ; sinon Android choisit et l'écran prévient si une télé pourrait recevoir le son. Le son
+  de l'appli est aussi marqué « non capturable », pour qu'une diffusion d'écran ne puisse pas le recopier.
+- **Limite connue.** Si la télé n'apparaît pas comme second écran (diffusion d'écran Google qui recopie simplement le
+  téléphone), il n'y a rien à « envoyer » : utilisez alors le plein écran de la tablature. Le réglage de sortie du son s'applique
+  de la même façon.
+
 ## Tablatures Guitar Pro (version 0.10.0)
 
 L'appli ne calcule plus de tablatures : elle **lit celles que vous avez**, au format Guitar Pro.
