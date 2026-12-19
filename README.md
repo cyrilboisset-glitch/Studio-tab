@@ -14,6 +14,22 @@ Bluetooth (phase 5, ci-dessous) ; (2) plus tard, simuler amplis et effets dans l
 Phase 6 : analyser le son d'une piste pour proposer un preset au Plug Pro ; boucle de correction par USB-C (6b) ;
 simulateur d'amplis et d'effets dans l'appli : voir les sections ci-dessous.
 
+## Studio : s'enregistrer sur le morceau (version 0.12.0)
+
+- **Enregistrer.** Dans le lecteur, la carte « Studio » enregistre l'entrée USB (interface audio comme la Scarlett Solo, ou
+  Plug Pro) pendant que le morceau joue. La prise démarre avec le morceau (après le compte à rebours s'il est activé) et
+  s'arrête à la pause ou à la fin. Vitesse à 100 % et sans boucle A-B.
+- **Prises.** Jusqu'à 4 par morceau, gardées dans le stockage privé de l'appli (environ 5 Mo par minute chacune). Chaque prise
+  est une piste de plus dans « Pistes » (curseur, M, S) et dans l'export du mix.
+- **Recalage.** La latence de la carte son décale la prise : un réglage « Décalage » (en ms) l'avance. Il est repris pour les
+  prises suivantes. Valeur de départ : 80 ms, une estimation à régler à l'oreille.
+- **Canal.** Une interface à 2 entrées donne 2 canaux (Scarlett Solo : entrée 1 = micro XLR, entrée 2 = jack instrument).
+  « Auto » garde celui où il y a du signal.
+- **Ampli.** La prise est enregistrée sèche. L'interrupteur « Passer par l'ampli de l'appli » la fait passer, hors temps réel,
+  dans le preset du simulateur, sans toucher à la prise d'origine.
+- **Limites.** Pas de monitoring avec l'ampli de l'appli pendant la prise (utiliser le Direct Monitor de l'interface). L'appli
+  doit rester à l'écran pendant l'enregistrement (Android coupe le micro des applis en arrière-plan).
+
 ## Tablature sur la télé, son sur le Plug Pro (version 0.11.0)
 
 - **Image seulement.** Depuis l'écran de la tablature, « Afficher sur la télé… » envoie la tablature en grand sur un second

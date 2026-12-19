@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.studiotab.app.player.ExportState
 import com.studiotab.app.player.PlayerPhase
 import com.studiotab.app.player.PlayerState
+import com.studiotab.app.studio.StudioUi
 import java.util.Locale
 
 /** Actions du lecteur, regroupées pour ne pas allonger les signatures. */
@@ -74,7 +75,7 @@ fun formatClock(ms: Long): String {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PlayerScreen(state: PlayerState, snackbar: SnackbarHostState, actions: PlayerActions) {
+fun PlayerScreen(state: PlayerState, studio: StudioUi, snackbar: SnackbarHostState, actions: PlayerActions, studioActions: StudioActions) {
     LaunchedEffect(state.message) {
         val text = state.message ?: return@LaunchedEffect
         snackbar.showSnackbar(text)
@@ -111,14 +112,14 @@ fun PlayerScreen(state: PlayerState, snackbar: SnackbarHostState, actions: Playe
                     Text(state.message ?: "Erreur inconnue.", color = MaterialTheme.colorScheme.error)
                     Button(onClick = actions.onRetry, modifier = Modifier.fillMaxWidth()) { Text("Réessayer") }
                 }
-                PlayerPhase.READY -> Ready(state, actions)
+                PlayerPhase.READY -> Ready(state, studio, actions, studioActions)
             }
         }
     }
 }
 
 @Composable
-private fun Ready(state: PlayerState, actions: PlayerActions) {
+private fun Ready(state: PlayerState, studio: StudioUi, actions: PlayerActions, studioActions: StudioActions) {
     // Position pendant que le doigt déplace le curseur : on n'envoie le saut qu'au relâchement.
     var dragging by remember { mutableStateOf<Float?>(null) }
     val duration = state.durationMs.coerceAtLeast(1)
@@ -198,6 +199,8 @@ private fun Ready(state: PlayerState, actions: PlayerActions) {
             }
         }
     }
+
+    StudioCard(studio, studioActions)
 
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

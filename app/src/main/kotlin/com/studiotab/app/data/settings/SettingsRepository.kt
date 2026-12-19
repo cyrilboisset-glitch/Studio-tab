@@ -69,6 +69,8 @@ class SettingsRepository(private val context: Context) {
         val SIM_PRESET = stringPreferencesKey("sim_preset")
         val PREPARED_LIMIT = intPreferencesKey("prepared_limit_mb")
         val AUDIO_OUTPUT = stringPreferencesKey("audio_output")
+        val STUDIO_COMP = intPreferencesKey("studio_comp_ms")
+        val STUDIO_CHANNEL = stringPreferencesKey("studio_channel")
         val SIM_INPUT_GAIN = intPreferencesKey("sim_input_gain")
         const val RUN_PREFIX = "run_"
         const val MIX_PREFIX = "mix_"
@@ -151,6 +153,15 @@ class SettingsRepository(private val context: Context) {
     suspend fun setSeparationThreads(value: Int) = context.dataStore.edit { it[Keys.THREADS] = value.coerceIn(1, 8) }
 
     suspend fun setPreparedLimitMb(mb: Int) = context.dataStore.edit { it[Keys.PREPARED_LIMIT] = mb.coerceIn(500, 64000) }
+
+    /** Compensation de latence des prises (ms), gardée d'une prise à l'autre une fois réglée à l'oreille. */
+    suspend fun loadStudioCompensation(): Int = context.dataStore.data.first()[Keys.STUDIO_COMP] ?: 80
+
+    suspend fun saveStudioCompensation(ms: Int) = context.dataStore.edit { it[Keys.STUDIO_COMP] = ms.coerceIn(0, 400) }
+
+    suspend fun loadStudioChannel(): String = context.dataStore.data.first()[Keys.STUDIO_CHANNEL] ?: "AUTO"
+
+    suspend fun saveStudioChannel(mode: String) = context.dataStore.edit { it[Keys.STUDIO_CHANNEL] = mode }
 
     suspend fun setAudioOutput(key: String) = context.dataStore.edit { it[Keys.AUDIO_OUTPUT] = key }
 

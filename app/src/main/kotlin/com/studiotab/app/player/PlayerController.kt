@@ -24,7 +24,9 @@ import com.studiotab.engine.Loop
 import com.studiotab.engine.Mixer
 import com.studiotab.engine.Pcm16File
 import com.studiotab.engine.Pcm16Writer
+import com.studiotab.engine.PcmSource
 import com.studiotab.engine.PlayerCore
+import com.studiotab.engine.TakeSlot
 import com.studiotab.engine.TempoEstimator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,7 +45,24 @@ import kotlin.math.roundToInt
 
 enum class PlayerPhase { IDLE, PREPARING, READY, ERROR }
 
-data class TrackUi(val name: String, val volume: Float, val muted: Boolean, val solo: Boolean)
+/** Nombre maximal de prises gardées par morceau. */
+const val MAX_TAKES = 4
+
+data class TrackUi(val name: String, val volume: Float, val muted: Boolean, val solo: Boolean, val take: Boolean = false)
+
+/** Une prise enregistrée, reliée à un emplacement du mélangeur. */
+class AttachedTake(val name: String, val source: PcmSource, val volume: Float, val muted: Boolean)
+
+/** Une prise rouverte pour un export (source et fichiers à fermer ensuite). */
+class ExportTake(val source: PcmSource, val closer: java.io.Closeable)
+
+/** Ce que le lecteur demande au studio : être prévenu des chargements, des changements de mix, et obtenir les prises pour l'export. */
+interface TakeHost {
+    fun onLoaded(base: String)
+    fun onUnloaded()
+    fun onMixChanged(volumes: List<Float>, muted: List<Boolean>)
+    fun openForExport(base: String): List<ExportTake>
+}
 
 sealed interface ExportState {
     data object Idle : ExportState
@@ -107,6 +126,9 @@ class PlayerController(
     private val taps = ArrayDeque<Long>()
 
     private var engine: AudioEngine? = null
+    private val takeSlots = List(MAX_TAKES) { TakeSlot() }
+    private var takeNames: List<String> = emptyList()
+    var takeHost: TakeHost? = null
     private var core: PlayerCore? = null
     private var mixer: Mixer? = null
     private var sources: List<Pcm16File> = emptyList()
@@ -151,7 +173,10 @@ class PlayerController(
         }
 
         val opened = wanted.map { Pcm16File(it) }
-        val mix = Mixer(opened)
+        val mix = Mixer(opened + takeSlots)
+        // Les emplacements de prise restent muets tant qu'ils sont vides.
+        takeSlots.forEachIndexed { t, slot -> slot.source = null; mix.setMuted(names.size + t, true) }
+        takeNames = emptyList()
         val saved = settings.loadMix(base, names.size) ?: MixSettings.default(names.size)
         saved.volumes.forEachIndexed { i, v -> mix.setVolume(i, v) }
         saved.muted.forEachIndexed { i, m -> mix.setMuted(i, m) }
@@ -177,11 +202,14 @@ class PlayerController(
             )
         }
         if (saved.countIn && saved.bpm == null) detectTempo()
+        takeHost?.onLoaded(base)
     }
 
     private fun trackStates(): List<TrackUi> {
         val m = mixer ?: return emptyList()
-        return names.mapIndexed { i, n -> TrackUi(n, m.volume(i), m.isMuted(i), m.isSolo(i)) }
+        val stems = names.mapIndexed { i, n -> TrackUi(n, m.volume(i), m.isMuted(i), m.isSolo(i)) }
+        val takes = takeNames.mapIndexed { t, n -> val i = names.size + t; TrackUi(n, m.volume(i), m.isMuted(i), m.isSolo(i), take = true) }
+        return stems + takes
     }
 
     /** Libère tout (lecture arrêtée, fichiers fermés). Les pistes préparées restent sur le téléphone ; une préparation en cours continue. */
@@ -201,6 +229,8 @@ class PlayerController(
     }
 
     private fun releaseAudio() {
+        takeHost?.onUnloaded()
+        takeNames = emptyList()
         abandonFocus()
         engine?.release()
         engine = null
@@ -289,6 +319,42 @@ class PlayerController(
         m.setSolo(index, !m.isSolo(index))
         _state.update { it.copy(tracks = trackStates()) }
         scheduleSave()
+    }
+
+    // ───────────────────────── Prises du studio ─────────────────────────
+
+    /** Position réellement audible (échantillons du morceau), ou null si rien n'est chargé. */
+    fun audiblePosition(): Long? = engine?.audiblePosition()
+
+    val speedNow: Float get() = core?.speed ?: 1f
+    val loopActive: Boolean get() = core?.loop != null
+
+    /** Volumes et muets actuels des prises, dans l'ordre des emplacements. */
+    fun takeMix(): List<Pair<Float, Boolean>> {
+        val m = mixer ?: return emptyList()
+        return takeNames.indices.map { m.volume(names.size + it) to m.isMuted(names.size + it) }
+    }
+
+    /** Remplace toutes les prises du mélangeur (au plus [MAX_TAKES]) ; les emplacements en trop redeviennent vides et muets. */
+    fun attachTakes(takes: List<AttachedTake>) {
+        val m = mixer ?: return
+        val kept = takes.take(MAX_TAKES)
+        takeSlots.forEachIndexed { t, slot ->
+            val i = names.size + t
+            val take = kept.getOrNull(t)
+            slot.source = take?.source
+            m.setVolume(i, take?.volume ?: 1f)
+            m.setMuted(i, take?.muted ?: true)
+            m.setSolo(i, false)
+        }
+        m.snapGains()
+        takeNames = kept.map { it.name }
+        _state.update { it.copy(tracks = trackStates()) }
+    }
+
+    /** Change la source d'une prise sans toucher à son volume ni à son muet. */
+    fun setTakeSource(index: Int, source: PcmSource) {
+        takeSlots.getOrNull(index)?.source = source
     }
 
     // ───────────────────────── Compte à rebours et tempo ─────────────────────────
@@ -478,6 +544,8 @@ class PlayerController(
                     countIn = _state.value.countInEnabled, bpm = _state.value.bpm,
                 ),
             )
+            val takeIdx = takeNames.indices.map { names.size + it }
+            if (takeIdx.isNotEmpty()) takeHost?.onMixChanged(takeIdx.map { m.volume(it) }, takeIdx.map { m.isMuted(it) })
         }
     }
 
@@ -491,14 +559,22 @@ class PlayerController(
 
         val audible = names.indices.map { live.targetGain(it) > 0f }
         val anySolo = names.indices.any { live.isSolo(it) }
-        val label = MixNaming.label(names, audible, anySolo, names.indices.all { live.volume(it) == 1f })
+        val takeIdx = takeNames.indices.map { names.size + it }
+        val takeHeard = takeIdx.any { live.targetGain(it) > 0f }
+        val stemLabel = MixNaming.label(names, audible, anySolo, names.indices.all { live.volume(it) == 1f })
+        val label = when {
+            stemLabel == null && takeHeard -> "ma prise seule"
+            stemLabel != null && takeHeard -> "$stemLabel avec ma prise"
+            else -> stemLabel
+        }
         if (label == null) {
             _state.update { it.copy(export = ExportState.Failed("Toutes les pistes sont coupées : il n'y a rien à exporter.")) }
             return
         }
-        val volumes = names.indices.map { live.volume(it) }
-        val muted = names.indices.map { live.isMuted(it) }
-        val solo = names.indices.map { live.isSolo(it) }
+        val all = names.indices + takeIdx
+        val volumes = all.map { live.volume(it) }
+        val muted = all.map { live.isMuted(it) }
+        val solo = all.map { live.isSolo(it) }
         val files = pcmFiles
         _state.update { it.copy(export = ExportState.Running(0f)) }
 
@@ -508,11 +584,13 @@ class PlayerController(
                 val layout = storage.layout() ?: throw IOException("Le dossier « Backing Tracks » n'est pas accessible.")
                 // Mélangeur séparé, pour ne pas gêner la lecture en cours.
                 val opened = files.map { Pcm16File(it) }
+                val extra = if (takeIdx.isEmpty()) emptyList() else takeHost?.openForExport(base).orEmpty()
                 try {
-                    val mix = Mixer(opened)
-                    volumes.forEachIndexed { i, v -> mix.setVolume(i, v) }
-                    muted.forEachIndexed { i, m -> mix.setMuted(i, m) }
-                    solo.forEachIndexed { i, s -> mix.setSolo(i, s) }
+                    val slots = extra.map { t -> TakeSlot().also { it.source = t.source } }
+                    val mix = Mixer(opened + slots)
+                    volumes.forEachIndexed { i, v -> if (i < mix.size) mix.setVolume(i, v) }
+                    muted.forEachIndexed { i, m -> if (i < mix.size) mix.setMuted(i, m) }
+                    solo.forEachIndexed { i, s -> if (i < mix.size) mix.setSolo(i, s) }
                     mix.snapGains()
 
                     val pcm = File(work, "mix.pcm")
@@ -541,6 +619,7 @@ class PlayerController(
                     _state.update { it.copy(export = ExportState.Done(name)) }
                 } finally {
                     opened.forEach { runCatching { it.close() } }
+                    extra.forEach { runCatching { it.closer.close() } }
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 _state.update { it.copy(export = ExportState.Idle) }

@@ -65,6 +65,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     val separationStatus: StateFlow<SeparationManager.Status> = container.separation.status
     val tvCast = container.tvCast
+    val studio = container.studio
     val audioRoute = container.audioRouting.route
     val separationQueue: StateFlow<List<String>> = container.separation.queued
     val separationFailures: StateFlow<Map<String, String>> = container.separation.failures
@@ -395,6 +396,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 container.settings.moveRun(oldBase, newBase)
                 container.settings.moveMix(oldBase, newBase)
                 container.player.unloadIf(oldBase)
+                container.takeStore.move(oldBase, newBase)
                 requestRefresh()
                 onDone(newBase)
             } catch (e: AlreadyExistsException) {

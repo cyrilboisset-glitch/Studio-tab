@@ -75,6 +75,7 @@ fun AppRoot(vm: MainViewModel) {
     val tvDisplays by vm.tvCast.displays.collectAsState()
     val tvOn by vm.tvCast.enabled.collectAsState()
     val audioRoute by vm.audioRoute.collectAsState()
+    val studioUi by vm.studio.ui.collectAsState()
 
     val snackbar = remember { SnackbarHostState() }
     var screen by rememberSaveable { mutableStateOf(LIBRARY) }
@@ -255,7 +256,18 @@ fun AppRoot(vm: MainViewModel) {
             )
             PLAYER -> PlayerScreen(
                 state = playerState,
+                studio = studioUi,
                 snackbar = snackbar,
+                studioActions = StudioActions(
+                    onRecord = vm.studio::startRecording,
+                    onStop = vm.studio::stopRecording,
+                    onChannel = vm.studio::setChannelMode,
+                    onNudge = vm.studio::nudgeCompensation,
+                    onAmp = vm.studio::setAmp,
+                    onDelete = vm.studio::delete,
+                    onDismissMessage = vm.studio::dismissMessage,
+                    onRefreshInput = vm.studio::refreshInput,
+                ),
                 actions = PlayerActions(
                     onBack = { screen = SONG },
                     onRetry = { selectedBase?.let { vm.player.unload(); vm.player.load(it) } },

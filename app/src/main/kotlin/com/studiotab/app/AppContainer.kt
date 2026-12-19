@@ -52,10 +52,13 @@ class AppContainer(context: Context) {
     val liveRig = LiveRig(context)
     val sim = SimController(context, settings, liveRig)
     val correction = CorrectionController(context, analysis, liveRig, sim, plugPro)
+    val takeStore = com.studiotab.app.studio.TakeStore(java.io.File(context.filesDir, "takes"))
+    val studio = com.studiotab.app.studio.StudioController(context, player, settings, liveRig, takeStore)
 
     init {
         // Les pistes du morceau ouvert dans le lecteur ne sont jamais supprimées pour faire de la place.
         preparation.protectedBases = { setOfNotNull(player.state.value.base) }
+        player.takeHost = studio
     }
 
     /** Vrai quand l'appli est à l'écran : on n'envoie alors pas de notification. */
