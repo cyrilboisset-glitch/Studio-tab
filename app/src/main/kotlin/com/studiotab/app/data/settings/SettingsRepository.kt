@@ -2,6 +2,7 @@ package com.studiotab.app.data.settings
 
 import android.content.Context
 import com.studiotab.app.domain.MixSettings
+import com.studiotab.app.domain.TabSync
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -68,6 +69,7 @@ class SettingsRepository(private val context: Context) {
         val SIM_INPUT_GAIN = intPreferencesKey("sim_input_gain")
         const val RUN_PREFIX = "run_"
         const val MIX_PREFIX = "mix_"
+        const val TABSYNC_PREFIX = "tabsync_"
     }
 
     val data: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -126,10 +128,20 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun moveMix(oldName: String, newName: String) = context.dataStore.edit {
-        val old = stringPreferencesKey(Keys.MIX_PREFIX + oldName)
-        val value = it[old] ?: return@edit
-        it.remove(old)
-        it[stringPreferencesKey(Keys.MIX_PREFIX + newName)] = value
+        for (prefix in listOf(Keys.MIX_PREFIX, Keys.TABSYNC_PREFIX)) {
+            val old = stringPreferencesKey(prefix + oldName)
+            val value = it[old] ?: continue
+            it.remove(old)
+            it[stringPreferencesKey(prefix + newName)] = value
+        }
+    }
+
+    /** Calage de la tablature Guitar Pro sur le morceau (décalage, échelle de tempo, piste affichée). */
+    suspend fun loadTabSync(baseName: String): TabSync? =
+        context.dataStore.data.first()[stringPreferencesKey(Keys.TABSYNC_PREFIX + baseName)]?.let { TabSync.decode(it) }
+
+    suspend fun saveTabSync(baseName: String, sync: TabSync) = context.dataStore.edit {
+        it[stringPreferencesKey(Keys.TABSYNC_PREFIX + baseName)] = sync.encode()
     }
 
     suspend fun setSeparationThreads(value: Int) = context.dataStore.edit { it[Keys.THREADS] = value.coerceIn(1, 8) }

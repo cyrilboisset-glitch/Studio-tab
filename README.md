@@ -14,6 +14,26 @@ Bluetooth (phase 5, ci-dessous) ; (2) plus tard, simuler amplis et effets dans l
 Phase 6 : analyser le son d'une piste pour proposer un preset au Plug Pro ; boucle de correction par USB-C (6b) ;
 simulateur d'amplis et d'effets dans l'appli : voir les sections ci-dessous.
 
+## Tablatures Guitar Pro (version 0.10.0)
+
+L'appli ne calcule plus de tablatures : elle **lit celles que vous avez**, au format Guitar Pro.
+
+- **Import :** fiche du morceau › « Importer un fichier Guitar Pro » (formats **.gp3, .gp4, .gp5**). Le fichier est vérifié puis
+  copié dans « 4 Tablatures/Artiste - Titre/ ». Guitar Pro 6 (.gpx) et 7/8 (.gp) ne sont pas encore lus : l'appli le dit
+  et demande de les exporter en .gp5.
+- **Affichage :** une ligne par corde, une mesure après l'autre, avec le numéro des mesures, le choix de la piste (guitare, basse…),
+  un mode plein écran et la mesure et le temps joués surlignés. Les notes liées et fantômes sont entre parenthèses, les notes
+  étouffées sont des « x ». Les effets (bends, glissés, harmoniques…) sont lus mais pas dessinés.
+- **Suivi de la lecture :** la tablature défile avec le lecteur, reprises et fins alternées comprises, et suit les changements de
+  tempo écrits dans le fichier. Toucher une ligne y fait sauter la musique.
+- **Calage :** une partition n'est pas l'enregistrement. « Caler sur la musique » règle le décalage de départ (boutons ou
+  « la mesure N commence ici »), et la vitesse de la partition (boutons, ou « utiliser le tempo du morceau » à partir du tempo
+  détecté dans le lecteur). Réglages mémorisés par morceau.
+- **Limites :** une seule voix par mesure est affichée (la voix 2 seulement si la 1 est vide). Les signes de direction (coda, segno,
+  D.C., D.S.) ne sont pas suivis. Le tempo est supposé fixe entre deux changements.
+- **Vérification :** le lecteur de fichiers est comparé, temps par temps, à une bibliothèque Guitar Pro indépendante sur des
+  partitions aléatoires riches (accords, effets, triolets, reprises, deux voix) dans les quatre variantes de format (3, 4, 5.00, 5.10).
+
 ## Compte à rebours de 4 temps (version 0.9.0)
 
 Dans le lecteur, la case **Compte à rebours de 4 temps** est à cocher pour les morceaux qui commencent par l'instrument

@@ -19,7 +19,10 @@ object Naming {
         "aif", "aiff", "alac", "mka", "ape", "wv", "mp2", "amr", "3gp",
     )
 
-    val TAB_EXTENSIONS = setOf("txt", "musicxml", "mid", "midi")
+    /** Tablatures Guitar Pro lisibles par l'appli. */
+    val GUITAR_PRO_EXTENSIONS = setOf("gp3", "gp4", "gp5")
+
+    val TAB_EXTENSIONS = setOf("txt", "musicxml", "mid", "midi") + GUITAR_PRO_EXTENSIONS
 
     private const val MAX_PART_LENGTH = 100
 

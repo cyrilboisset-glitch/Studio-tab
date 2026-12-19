@@ -34,6 +34,7 @@ private const val SONG = "song"
 private const val INBOX = "inbox"
 private const val SETTINGS = "settings"
 private const val PLAYER = "player"
+private const val TAB = "tab"
 private const val PLUGPRO = "plugpro"
 private const val ANALYSIS = "analysis"
 private const val SIM = "sim"
@@ -62,6 +63,7 @@ fun AppRoot(vm: MainViewModel) {
     androidx.compose.runtime.LaunchedEffect(prepReady, prepStatus is PreparationManager.Status.Running) { vm.refreshPreparedUsage() }
     val updateState by vm.updateState.collectAsState()
     val playerState by vm.player.state.collectAsState()
+    val tabState by vm.tabs.state.collectAsState()
     val plugProUi by vm.plugPro.ui.collectAsState()
     val plugProFound by vm.plugPro.found.collectAsState()
     val analysisUi by vm.analysis.ui.collectAsState()
@@ -112,7 +114,7 @@ fun AppRoot(vm: MainViewModel) {
     }
 
     BackHandler(enabled = !setupNeeded && screen != LIBRARY) {
-        screen = when (screen) { PLAYER, ANALYSIS -> SONG; CORRECTION -> ANALYSIS; else -> LIBRARY }
+        screen = when (screen) { PLAYER, ANALYSIS, TAB -> SONG; CORRECTION -> ANALYSIS; else -> LIBRARY }
     }
 
     if (setupNeeded) {
@@ -156,6 +158,9 @@ fun AppRoot(vm: MainViewModel) {
                         error = prepFailures[b],
                     )
                 },
+                onImportTab = { uri -> selectedBase?.let { vm.importTab(it, uri) } },
+                onOpenTab = { selectedBase?.let { vm.tabs.open(it) }; screen = TAB },
+                onRemoveTab = { selectedBase?.let(vm::removeTab) },
                 onPrepare = { selectedBase?.let(vm::prepare) },
                 onCancelPreparation = { selectedBase?.let(vm::cancelPreparation) },
                 onOpenAnalysis = {
@@ -261,6 +266,24 @@ fun AppRoot(vm: MainViewModel) {
                     onScaleBpm = vm.player::scaleBpm,
                     onTapTempo = vm.player::tapTempo,
                     onDetectTempo = vm.player::detectTempo,
+                ),
+            )
+            TAB -> TabScreen(
+                tab = tabState,
+                player = playerState,
+                snackbar = snackbar,
+                actions = TabActions(
+                    onBack = { screen = SONG },
+                    onTogglePlay = vm.player::togglePlay,
+                    onLoadPlayer = { selectedBase?.let(vm.player::load) },
+                    onSeekMs = vm.player::seekToMs,
+                    onTrack = vm.tabs::setTrack,
+                    onOffset = { vm.tabs.setSync(offsetMs = it) },
+                    onNudgeOffset = vm.tabs::nudgeOffset,
+                    onScale = { vm.tabs.setSync(scale = it) },
+                    onResetSync = vm.tabs::resetSync,
+                    onDetectTempo = vm.player::detectTempo,
+                    onClearPlayerMessage = vm.player::clearMessage,
                 ),
             )
             PLUGPRO -> PlugProScreen(

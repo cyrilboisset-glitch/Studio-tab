@@ -42,6 +42,8 @@ class AppContainer(context: Context) {
     val preparation = PreparationManager(context, settings, storage, saf, preparedStore)
     val separation = SeparationManager(context, settings, storage, saf, library, songDao, notifier, preparation)
     val updater = Updater(context)
+    val guitarPro = com.studiotab.app.tabs.GuitarProStore(context, storage, saf)
+    val tabs = com.studiotab.app.tabs.TabController(guitarPro, settings)
     val player = PlayerController(context, settings, storage, saf, songDao, preparation)
     val plugPro = PlugProController(PlugProLink(context), settings)
     val analysis = AnalysisController(preparation)

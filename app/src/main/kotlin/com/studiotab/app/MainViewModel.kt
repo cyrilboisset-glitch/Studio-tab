@@ -74,6 +74,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _preparedUsedMb = MutableStateFlow(0L)
     val preparedUsedMb: StateFlow<Long> = _preparedUsedMb
 
+    val tabs = container.tabs
+
     fun prepare(base: String) = container.preparation.request(base)
     fun cancelPreparation(base: String) = container.preparation.cancel(base)
 
@@ -436,6 +438,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: Exception) {
                 message("Impossible d'ouvrir le dossier : ${e.message}")
             }
+        }
+    }
+
+    // ───────────────────────── Tablature Guitar Pro ─────────────────────────
+
+    fun importTab(base: String, uri: android.net.Uri) {
+        viewModelScope.launch {
+            message(container.tabs.import(base, uri))
+            requestRefresh()
+        }
+    }
+
+    fun removeTab(base: String) {
+        viewModelScope.launch {
+            message(container.tabs.remove(base))
+            requestRefresh()
         }
     }
 

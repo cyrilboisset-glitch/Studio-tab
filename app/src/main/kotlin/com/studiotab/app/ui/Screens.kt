@@ -231,6 +231,9 @@ fun SongScreen(
     preparation: PreparationUi,
     onPrepare: () -> Unit,
     onCancelPreparation: () -> Unit,
+    onImportTab: (android.net.Uri) -> Unit,
+    onOpenTab: () -> Unit,
+    onRemoveTab: () -> Unit,
 ) {
     var confirmSeparate by remember { mutableStateOf(false) }
     Scaffold(
@@ -281,6 +284,7 @@ fun SongScreen(
                     Text("Analyser le son (guitare / basse)")
                 }
             }
+            TabCard(hasTabs = song.hasTabs, onImport = onImportTab, onOpen = onOpenTab, onRemove = onRemoveTab)
             SeparationCard(song, separation, onAsk = { confirmSeparate = true }, onCancel = onCancelSeparation)
             if (confirmSeparate) {
                 AlertDialog(
@@ -688,5 +692,40 @@ private fun PreparationCard(p: PreparationUi, onPrepare: () -> Unit, onCancel: (
                 }
             }
         }
+    }
+}
+
+
+/** Import et ouverture de la tablature Guitar Pro du morceau. */
+@Composable
+private fun TabCard(hasTabs: Boolean, onImport: (android.net.Uri) -> Unit, onOpen: () -> Unit, onRemove: () -> Unit) {
+    val picker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri -> uri?.let(onImport) }
+    var confirmRemove by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    ElevatedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Tablature Guitar Pro", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "Importez un fichier .gp3, .gp4 ou .gp5 que vous avez : la tablature défile en suivant le lecteur. " +
+                    "Les fichiers Guitar Pro 6 à 8 (.gpx, .gp) ne sont pas encore pris en charge : exportez-les en .gp5.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (hasTabs) Button(onClick = onOpen, modifier = Modifier.fillMaxWidth()) { Text("Ouvrir la tablature") }
+            OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (hasTabs) "Remplacer par un autre fichier Guitar Pro" else "Importer un fichier Guitar Pro")
+            }
+            if (hasTabs) TextButton(onClick = { confirmRemove = true }) { Text("Supprimer la tablature") }
+        }
+    }
+    if (confirmRemove) {
+        AlertDialog(
+            onDismissRequest = { confirmRemove = false },
+            title = { Text("Supprimer la tablature ?") },
+            text = { Text("Le fichier Guitar Pro sera supprimé du dossier « 4 Tablatures ». Votre fichier d'origine n'est pas touché.") },
+            confirmButton = { TextButton(onClick = { confirmRemove = false; onRemove() }) { Text("Supprimer") } },
+            dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text("Annuler") } },
+        )
     }
 }
