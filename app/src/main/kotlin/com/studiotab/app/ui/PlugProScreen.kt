@@ -120,6 +120,7 @@ fun PlugProScreen(
     actions: PlugProActions,
     profiles: com.studiotab.app.profiles.ProfilesUi,
     profileActions: ProfileActions,
+    songNames: Set<String>,
     initialTab: Int = 0,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(initialTab) }
@@ -166,7 +167,7 @@ fun PlugProScreen(
                 0 -> ConnectionTab(ui, found, lastAddress, lastName, actions)
                 1 -> PresetsTab(ui, ready, actions)
                 TAB_EDITOR -> EditorTab(ui, ready, actions, onSave = { confirmSave = true })
-                TAB_PROFILES -> ProfilesTab(profiles, ui, snackbar, profileActions, onLoaded = { tab = TAB_EDITOR })
+                TAB_PROFILES -> ProfilesTab(profiles, ui, snackbar, profileActions, songNames, onLoaded = { tab = TAB_EDITOR })
                 else -> TunerTab(ui, ready, actions)
             }
         }

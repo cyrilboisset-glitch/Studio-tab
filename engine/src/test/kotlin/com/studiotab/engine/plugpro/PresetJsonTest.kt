@@ -308,4 +308,39 @@ class PresetJsonTest {
         assertEquals("T Screamer", p.module("efx").effect.name)
         assertTrue(!p.module("efx").enabled)
     }
+
+    @Test
+    fun songAndInstrumentRoundTrip() {
+        val f = PresetFile("Hysteria (basse)", "basse", null, PlugProPreset.defaults(), song = "Muse - Hysteria")
+        val text = PresetJson.write(listOf(f))
+        assertTrue(text, text.contains("\"morceau\": \"Muse - Hysteria\""))
+        val back = ok(text)
+        assertEquals("Muse - Hysteria", back.presets.single().song)
+        assertTrue(back.warnings.isEmpty())
+        // Dans un lot aussi.
+        val g = PresetFile("Hysteria (guitare)", "guitare", null, PlugProPreset.defaults(), song = "Muse - Hysteria")
+        assertEquals(listOf("Muse - Hysteria", "Muse - Hysteria"), ok(PresetJson.write(listOf(f, g))).presets.map { it.song })
+    }
+
+    @Test
+    fun songWithoutAKnownInstrumentWarns() {
+        val res = ok("""{"nom": "x", "morceau": "A - B", "instrument": "banjo", "modules": {}}""")
+        assertEquals(1, res.warnings.size)
+        assertTrue(res.warnings[0].contains("guitare") && res.warnings[0].contains("basse"))
+        assertTrue(ok("""{"nom": "x", "morceau": "A - B", "instrument": "Basse", "modules": {}}""").warnings.isEmpty())
+        assertTrue(errors("""{"nom": "x", "morceau": 12, "modules": {}}""")[0].contains("morceau"))
+    }
+
+    @Test
+    fun songMatchingIgnoresAccentsCaseAndPunctuation() {
+        assertEquals(SongMatch.key("Muse - Hysteria"), SongMatch.key("muse – HYSTERIA"))
+        assertEquals(SongMatch.key("Beyoncé - Halo"), SongMatch.key("Beyonce - Halo"))
+        assertTrue(SongMatch.key("AC/DC - Thunderstruck") != SongMatch.key("ACDC - Thunderstruck 2"))
+        assertEquals("guitare", SongMatch.slotOf("Guitare électrique"))
+        assertEquals("guitare", SongMatch.slotOf("guitar"))
+        assertEquals("basse", SongMatch.slotOf("BASSE"))
+        assertEquals("basse", SongMatch.slotOf("bass"))
+        assertEquals(null, SongMatch.slotOf("piano"))
+        assertEquals(null, SongMatch.slotOf(null))
+    }
 }

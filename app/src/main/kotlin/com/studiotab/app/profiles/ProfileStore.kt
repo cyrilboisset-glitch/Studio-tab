@@ -1,14 +1,16 @@
 package com.studiotab.app.profiles
 
+import com.studiotab.engine.plugpro.MiniJson
 import com.studiotab.engine.plugpro.PresetFile
 import com.studiotab.engine.plugpro.PresetImport
 import com.studiotab.engine.plugpro.PresetJson
+import com.studiotab.engine.plugpro.SongMatch
 import java.io.File
 import java.text.Normalizer
 import java.util.Locale
 
 /** Un profil gardé sur le téléphone : son identifiant (nom du fichier) et son contenu. */
-class StoredProfile(val id: String, val file: PresetFile)
+class StoredProfile(val id: String, val file: PresetFile, val modified: Long = 0)
 
 /**
  * Les profils (presets Plug Pro) enregistrés dans l'appli : un fichier JSON par profil, dans [root].
@@ -22,7 +24,7 @@ class ProfileStore(private val root: File) {
         return files.mapNotNull { f ->
             val text = try { f.readText() } catch (_: Exception) { return@mapNotNull null }
             (PresetJson.parse(text) as? PresetImport.Ok)?.presets?.singleOrNull()
-                ?.let { StoredProfile(f.name.removeSuffix(".json"), it) }
+                ?.let { StoredProfile(f.name.removeSuffix(".json"), it, f.lastModified()) }
         }.sortedBy { it.file.name.lowercase(Locale.ROOT) }
     }
 
@@ -36,7 +38,7 @@ class ProfileStore(private val root: File) {
         var name = file.name
         var n = 2
         while (name.lowercase(Locale.ROOT) in names) name = "${file.name} (${n++})"
-        val kept = if (name == file.name) file else PresetFile(name, file.instrument, file.notes, file.preset)
+        val kept = if (name == file.name) file else PresetFile(name, file.instrument, file.notes, file.preset, file.song)
         val id = freeId(slug(name))
         val tmp = File(root, "$id.json.tmp")
         tmp.writeText(PresetJson.write(listOf(kept)))
@@ -44,12 +46,70 @@ class ProfileStore(private val root: File) {
             tmp.delete()
             throw java.io.IOException("Impossible d'enregistrer le profil.")
         }
-        return StoredProfile(id, kept)
+        return StoredProfile(id, kept, File(root, "$id.json").lastModified())
     }
 
     fun delete(id: String) {
         if (!id.matches(ID)) return
         File(root, "$id.json").delete()
+        // Les choix qui pointaient vers ce profil sont effacés : un autre profil du même nom ne doit pas en hériter.
+        val all = links()
+        if (all.values.any { m -> m.values.any { it == id } }) {
+            writeLinks(
+                all.mapValues { (_, m) -> m.filterValues { it != id } }.filterValues { it.isNotEmpty() },
+            )
+        }
+    }
+
+    // ------------------------------------------------------------------ profils choisis pour un morceau
+
+    private val linksFile get() = File(root, LINKS_FILE)
+
+    /** Choix faits à la main : morceau → (« guitare » ou « basse » → identifiant du profil, ou « - » pour aucun). */
+    fun links(): Map<String, Map<String, String>> {
+        val f = linksFile
+        if (!f.isFile) return emptyMap()
+        val root = try { MiniJson.parse(f.readText()) as? Map<*, *> } catch (_: Exception) { null } ?: return emptyMap()
+        val out = LinkedHashMap<String, Map<String, String>>()
+        for ((base, slots) in root) {
+            if (base !is String || slots !is Map<*, *>) continue
+            val m = LinkedHashMap<String, String>()
+            for ((slot, id) in slots) {
+                if (slot in SongMatch.SLOTS && id is String && (id == NONE || id.matches(ID))) m[slot as String] = id
+            }
+            if (m.isNotEmpty()) out[base] = m
+        }
+        return out
+    }
+
+    /** Choisit le profil d'un morceau pour un instrument : [value] est un identifiant, [NONE] pour aucun, null pour revenir au choix automatique. */
+    fun setLink(base: String, slot: String, value: String?) {
+        require(slot in SongMatch.SLOTS)
+        require(value == null || value == NONE || value.matches(ID))
+        val all = LinkedHashMap(links().mapValues { LinkedHashMap(it.value) })
+        val m = all.getOrPut(base) { LinkedHashMap() }
+        if (value == null) m.remove(slot) else m[slot] = value
+        if (m.isEmpty()) all.remove(base)
+        writeLinks(all)
+    }
+
+    /** Le morceau a changé de nom : ses choix le suivent. */
+    fun moveLinks(oldBase: String, newBase: String) {
+        if (oldBase == newBase) return
+        val all = LinkedHashMap(links().mapValues { LinkedHashMap(it.value) })
+        val m = all.remove(oldBase) ?: return
+        all[newBase] = m
+        writeLinks(all)
+    }
+
+    private fun writeLinks(all: Map<String, Map<String, String>>) {
+        root.mkdirs()
+        val tmp = File(root, "$LINKS_FILE.tmp")
+        tmp.writeText(MiniJson.write(all))
+        if (!tmp.renameTo(linksFile)) {
+            tmp.delete()
+            throw java.io.IOException("Impossible d'enregistrer le choix.")
+        }
     }
 
     private fun freeId(base: String): String {
@@ -61,6 +121,10 @@ class ProfileStore(private val root: File) {
 
     companion object {
         private val ID = Regex("[a-z0-9-]{1,60}")
+        private const val LINKS_FILE = "liens.txt"
+
+        /** Valeur d'un choix « aucun preset pour ce morceau et cet instrument ». */
+        const val NONE = "-"
 
         /** Nom de fichier sûr : minuscules sans accents, lettres, chiffres et tirets. */
         fun slug(name: String): String {

@@ -126,6 +126,15 @@ fun AppRoot(vm: MainViewModel) {
         }
     }
 
+    // Les messages des profils (par exemple « chargé dans l'éditeur ») s'affichent aussi hors de l'écran Plug Pro.
+    LaunchedEffect(profilesUi.message, screen) {
+        val text = profilesUi.message
+        if (text != null && screen != PLUGPRO) {
+            snackbar.showSnackbar(text)
+            vm.profiles.clearMessage()
+        }
+    }
+
     BackHandler(enabled = !setupNeeded && screen != LIBRARY) {
         screen = when (screen) { PLAYER, ANALYSIS, TAB -> SONG; CORRECTION -> ANALYSIS; else -> LIBRARY }
     }
@@ -258,6 +267,12 @@ fun AppRoot(vm: MainViewModel) {
             PLAYER -> PlayerScreen(
                 state = playerState,
                 studio = studioUi,
+                sounds = com.studiotab.app.profiles.SongSounds.ui(playerState.base, profilesUi),
+                soundActions = SoundActions(
+                    load = { id -> vm.profiles.load(id) },
+                    choose = vm.profiles::setSongProfile,
+                    openEditor = { plugProTab = 2; screen = PLUGPRO },
+                ),
                 snackbar = snackbar,
                 studioActions = StudioActions(
                     onRecord = vm.studio::startRecording,
@@ -320,6 +335,7 @@ fun AppRoot(vm: MainViewModel) {
             PLUGPRO -> PlugProScreen(
                 initialTab = plugProTab,
                 profiles = profilesUi,
+                songNames = songs.map { it.baseName }.toSet(),
                 profileActions = ProfileActions(
                     importText = vm.profiles::importText,
                     importUri = vm.profiles::importUri,

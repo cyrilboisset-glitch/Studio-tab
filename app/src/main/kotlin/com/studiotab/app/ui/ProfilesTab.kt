@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.studiotab.app.plugpro.PlugProUi
 import com.studiotab.app.profiles.ProfileItem
 import com.studiotab.app.profiles.ProfilesUi
+import com.studiotab.engine.plugpro.SongMatch
 import kotlinx.coroutines.launch
 
 class ProfileActions(
@@ -76,6 +77,7 @@ internal fun ProfilesTab(
     plug: PlugProUi,
     snackbar: SnackbarHostState,
     actions: ProfileActions,
+    songNames: Set<String>,
     onLoaded: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -159,6 +161,7 @@ internal fun ProfilesTab(
             items(ui.items, key = { it.id }) { p ->
                 ProfileCard(
                     p,
+                    inLibrary = p.song?.let { s -> songNames.any { SongMatch.key(it) == SongMatch.key(s) } },
                     onLoad = { if (actions.load(p.id)) onLoaded() },
                     onCopy = { copy(actions.exportText(setOf(p.id)), "« ${p.name} »") },
                     onFile = { toFile(actions.exportText(setOf(p.id)), "${p.id}.json") },
@@ -258,7 +261,7 @@ internal fun ProfilesTab(
 }
 
 @Composable
-private fun ProfileCard(p: ProfileItem, onLoad: () -> Unit, onCopy: () -> Unit, onFile: () -> Unit, onDelete: () -> Unit) {
+private fun ProfileCard(p: ProfileItem, inLibrary: Boolean?, onLoad: () -> Unit, onCopy: () -> Unit, onFile: () -> Unit, onDelete: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -267,6 +270,17 @@ private fun ProfileCard(p: ProfileItem, onLoad: () -> Unit, onCopy: () -> Unit, 
                 (p.instrument?.let { "$it · " } ?: "") + p.summary,
                 style = MaterialTheme.typography.bodySmall,
             )
+            p.song?.let {
+                val slot = SongMatch.slotOf(p.instrument)
+                Text(
+                    "Morceau : $it" + when {
+                        slot == null -> " (sans instrument « guitare » ou « basse » : pas rattaché tout seul)"
+                        inLibrary == true -> " · dans la bibliothèque, rattaché à la ${slot}"
+                        else -> " · pas encore dans la bibliothèque (rattaché dès qu'il y sera, sous ce nom exact)"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
             p.notes?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 5, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

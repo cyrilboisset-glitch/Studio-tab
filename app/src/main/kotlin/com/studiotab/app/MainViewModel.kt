@@ -398,6 +398,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 container.settings.moveMix(oldBase, newBase)
                 container.player.unloadIf(oldBase)
                 container.takeStore.move(oldBase, newBase)
+                container.profiles.songRenamed(oldBase, newBase)
                 requestRefresh()
                 onDone(newBase)
             } catch (e: AlreadyExistsException) {

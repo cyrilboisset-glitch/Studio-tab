@@ -11,6 +11,7 @@ Le même format sert à l'import et à l'export (onglet **Profils** de l'écran 
   "format": "studiotab-preset",
   "version": 1,
   "nom": "Nom du preset",
+  "morceau": "Artiste - Titre",
   "instrument": "guitare",
   "notes": "Sources, hypothèses, conseils",
   "niveau": 50,
@@ -22,7 +23,8 @@ Le même format sert à l'import et à l'export (onglet **Profils** de l'écran 
 ```
 
 - **Plusieurs presets** dans un fichier : `{ "presets": [ {…}, {…} ] }` ou une simple liste `[ {…}, {…} ]`.
-- `nom` et `modules` sont obligatoires. `instrument`, `notes`, `niveau` (0 à 100, 50 par défaut) et `ordre` sont facultatifs.
+- `nom` et `modules` sont obligatoires. `morceau`, `instrument`, `notes`, `niveau` (0 à 100, 50 par défaut) et `ordre` sont facultatifs.
+- **Rattacher un preset à un morceau** : `morceau` est le nom du morceau tel qu'il est dans la bibliothèque (« Artiste - Titre »), `instrument` vaut `"guitare"` ou `"basse"`. L'appli range alors le preset tout seul parmi les sons de ce morceau, dans le lecteur : un pour la guitare, un pour la basse. La comparaison ignore la casse, les accents et la ponctuation. Si plusieurs presets visent le même morceau et le même instrument, le plus récemment importé est retenu. Les choix faits à la main dans le lecteur l'emportent toujours.
 - `ordre` : la chaîne d'effets, les 9 modules cités une fois chacun. Par défaut : gate, comp, mod, efx, amp, cab, eq, reverb, delay.
 - **Un module absent est coupé.** Un module présent est allumé, sauf `"actif": false`.
 - `effet` : le nom de l'effet (sans tenir compte de la casse, des espaces ni de la ponctuation : `plexi100` = `Plexi 100`). S'il manque, c'est le premier effet du module.

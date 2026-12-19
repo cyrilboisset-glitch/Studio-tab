@@ -13,7 +13,31 @@ class PresetFile(
     /** Sources, hypothèses, conseils : tout ce qui aide à juger le réglage. */
     val notes: String?,
     val preset: PlugProPreset,
+    /** Le morceau visé, écrit comme dans la bibliothèque (« Artiste - Titre ») : l'appli y rattache le preset. */
+    val song: String? = null,
 )
+
+/** Rattachement d'un preset à un morceau : l'instrument (« guitare » ou « basse ») et le nom du morceau, comparés sans accents ni ponctuation. */
+object SongMatch {
+    const val GUITAR = "guitare"
+    const val BASS = "basse"
+    val SLOTS = listOf(GUITAR, BASS)
+
+    /** « guitare » ou « basse » d'après le texte libre de `instrument` (casse et accents ignorés), sinon null. */
+    fun slotOf(instrument: String?): String? {
+        val t = key(instrument ?: return null)
+        return when {
+            t.startsWith("guitar") -> GUITAR
+            t.startsWith("bass") -> BASS
+            else -> null
+        }
+    }
+
+    /** Forme comparable d'un nom : minuscules, sans accents, lettres et chiffres seulement (« Muse – Hysteria » = « muse hysteria »). */
+    fun key(name: String): String =
+        java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFD)
+            .filter { it.isLetterOrDigit() }.lowercase(Locale.ROOT)
+}
 
 sealed interface PresetImport {
     class Ok(val presets: List<PresetFile>, val warnings: List<String>) : PresetImport
@@ -51,7 +75,7 @@ object PresetJson {
     private const val MAX_NAME = 80
     private const val MAX_NOTES = 4000
 
-    private val TOP_KEYS = setOf("format", "version", "nom", "instrument", "notes", "niveau", "ordre", "modules")
+    private val TOP_KEYS = setOf("format", "version", "nom", "morceau", "instrument", "notes", "niveau", "ordre", "modules")
     private val MODULE_KEYS = setOf("effet", "actif", "reglages")
 
     // ------------------------------------------------------------------ lecture
@@ -123,6 +147,10 @@ object PresetJson {
         else if (name.length > MAX_NAME) ctx.err(at("nom"), "trop long (${name.length} caractères, $MAX_NAME au maximum).")
 
         val instrument = optString(o, "instrument", where, ctx, 40)
+        val song = optString(o, "morceau", where, ctx, 120)
+        if (song != null && SongMatch.slotOf(instrument) == null) {
+            ctx.warnings += "${at("morceau")} : sans instrument « guitare » ou « basse », le preset ne sera pas rattaché tout seul au morceau."
+        }
         val notes = optString(o, "notes", where, ctx, MAX_NOTES)
 
         val master = when (val v = o["niveau"]) {
@@ -165,7 +193,7 @@ object PresetJson {
 
         if (ctx.errors.size > before || name == null) return null
         preset.master = master
-        return PresetFile(name, instrument, notes, preset)
+        return PresetFile(name, instrument, notes, preset, song)
     }
 
     private fun optString(o: Map<*, *>, key: String, where: String, ctx: Ctx, max: Int): String? {
@@ -307,6 +335,7 @@ object PresetJson {
         val out = LinkedHashMap<String, Any?>()
         if (header) { out["format"] = FORMAT; out["version"] = VERSION }
         out["nom"] = f.name
+        f.song?.let { out["morceau"] = it }
         f.instrument?.let { out["instrument"] = it }
         f.notes?.let { out["notes"] = it }
         out["niveau"] = p.master

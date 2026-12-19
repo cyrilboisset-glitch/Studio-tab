@@ -79,4 +79,45 @@ class ProfileStoreTest {
         File(dir, "profiles/vide.json").writeText("")
         assertEquals(listOf("Bon"), store.list().map { it.file.name })
     }
+
+    @Test
+    fun songLinksAreSavedMovedAndPurged() {
+        val a = store.add(file("A"))
+        val b = store.add(file("B"))
+        assertTrue(store.links().isEmpty())
+
+        store.setLink("Muse - Hysteria", "guitare", a.id)
+        store.setLink("Muse - Hysteria", "basse", ProfileStore.NONE)
+        assertEquals(mapOf("guitare" to a.id, "basse" to "-"), store.links()["Muse - Hysteria"])
+
+        // Le morceau est renommé : ses choix le suivent.
+        store.moveLinks("Muse - Hysteria", "Muse - Hysteria (live)")
+        assertTrue("Muse - Hysteria" !in store.links())
+        assertEquals(a.id, store.links()["Muse - Hysteria (live)"]?.get("guitare"))
+
+        // Revenir au choix automatique efface la ligne, puis le morceau s'il ne reste rien.
+        store.setLink("Muse - Hysteria (live)", "basse", null)
+        store.setLink("Muse - Hysteria (live)", "guitare", b.id)
+        store.delete(b.id)
+        assertTrue(store.links().isEmpty())
+    }
+
+    @Test
+    fun invalidLinksAreRefusedAndADamagedLinksFileIsIgnored() {
+        var refused = 0
+        try { store.setLink("X", "piano", "a") } catch (_: IllegalArgumentException) { refused++ }
+        try { store.setLink("X", "guitare", "../etc/passwd") } catch (_: IllegalArgumentException) { refused++ }
+        assertEquals(2, refused)
+        File(dir, "profiles").mkdirs()
+        File(dir, "profiles/liens.txt").writeText("{ abîmé")
+        assertTrue(store.links().isEmpty())
+        store.add(file("Bon")) // le fichier de choix abîmé ne gêne pas les profils
+        assertEquals(1, store.list().size)
+    }
+
+    @Test
+    fun theSongFieldSurvivesStorage() {
+        store.add(PresetFile("Hysteria", "basse", null, PlugProPreset.defaults(), song = "Muse - Hysteria"))
+        assertEquals("Muse - Hysteria", store.list().single().file.song)
+    }
 }

@@ -287,3 +287,7 @@ est reconstruite en relisant les dossiers.
 - **Charger** : le profil va dans l'éditeur et le Plug Pro le joue tout de suite. Rien n'est écrit dans l'appareil tant que vous ne confirmez pas l'enregistrement du preset réservé.
 - Deux profils de même nom ne s'écrasent jamais : le second devient « Nom (2) ».
 - Format et catalogue complet des amplis, baffles et effets : [`docs/presets-json.md`](docs/presets-json.md) (la partie catalogue se régénère avec `python3 tools/gen_presets_doc.py`). Exemple : [`docs/exemple-preset.json`](docs/exemple-preset.json).
+
+### Un preset guitare et un preset basse pour chaque morceau (version 0.14.0)
+
+Dans le lecteur, la carte **Sons du Plug Pro pour ce morceau** garde un preset pour la guitare et un pour la basse, avec **Charger** (envoi en direct au Plug Pro, rien n'est enregistré dedans) et **Changer…**. Les presets sont rattachés tout seuls quand leur JSON porte `"morceau"` et `"instrument"` (voir `docs/presets-json.md`), ou choisis à la main. Les choix suivent le morceau s'il est renommé.

@@ -75,7 +75,15 @@ fun formatClock(ms: Long): String {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PlayerScreen(state: PlayerState, studio: StudioUi, snackbar: SnackbarHostState, actions: PlayerActions, studioActions: StudioActions) {
+fun PlayerScreen(
+    state: PlayerState,
+    studio: StudioUi,
+    sounds: com.studiotab.app.profiles.SongSounds.Ui,
+    snackbar: SnackbarHostState,
+    actions: PlayerActions,
+    studioActions: StudioActions,
+    soundActions: SoundActions,
+) {
     LaunchedEffect(state.message) {
         val text = state.message ?: return@LaunchedEffect
         snackbar.showSnackbar(text)
@@ -112,14 +120,21 @@ fun PlayerScreen(state: PlayerState, studio: StudioUi, snackbar: SnackbarHostSta
                     Text(state.message ?: "Erreur inconnue.", color = MaterialTheme.colorScheme.error)
                     Button(onClick = actions.onRetry, modifier = Modifier.fillMaxWidth()) { Text("Réessayer") }
                 }
-                PlayerPhase.READY -> Ready(state, studio, actions, studioActions)
+                PlayerPhase.READY -> Ready(state, studio, sounds, actions, studioActions, soundActions)
             }
         }
     }
 }
 
 @Composable
-private fun Ready(state: PlayerState, studio: StudioUi, actions: PlayerActions, studioActions: StudioActions) {
+private fun Ready(
+    state: PlayerState,
+    studio: StudioUi,
+    sounds: com.studiotab.app.profiles.SongSounds.Ui,
+    actions: PlayerActions,
+    studioActions: StudioActions,
+    soundActions: SoundActions,
+) {
     // Position pendant que le doigt déplace le curseur : on n'envoie le saut qu'au relâchement.
     var dragging by remember { mutableStateOf<Float?>(null) }
     val duration = state.durationMs.coerceAtLeast(1)
@@ -199,6 +214,8 @@ private fun Ready(state: PlayerState, studio: StudioUi, actions: PlayerActions, 
             }
         }
     }
+
+    SongSoundsCard(sounds, soundActions)
 
     StudioCard(studio, studioActions)
 
