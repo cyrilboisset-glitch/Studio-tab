@@ -202,7 +202,11 @@ private fun SongRow(song: Song, separationLabel: String?, preparationLabel: Stri
                 Text(song.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(song.artist, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                // Les pastilles passent à la ligne quand il y en a trop, au lieu d'être écrasées.
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                     val ready = song.hasStems || song.hasTabs
                     song.statusLabels.forEach { StatusPill(it, highlighted = ready) }
                     if (separationLabel != null) StatusPill(separationLabel, highlighted = true)
@@ -270,7 +274,10 @@ fun SongScreen(
                     Text(song.sourceName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 val ready = song.hasStems || song.hasTabs
                 song.statusLabels.forEach { StatusPill(it, highlighted = ready) }
             }

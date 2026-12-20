@@ -78,7 +78,7 @@ android {
         targetSdk = 36
         // Le numéro de build GitHub fait monter la version : chaque APK s'installe par-dessus le précédent.
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "0.16.0"
+        versionName = "0.16.1"
 
         // Où l'appli cherche sa mise à jour : la release que GitHub Actions republie à chaque envoi sur la branche.
         val repo = System.getenv("GITHUB_REPOSITORY") ?: "cyrilboisset-glitch/Studio-tab"
