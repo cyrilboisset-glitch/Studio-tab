@@ -3,6 +3,9 @@ package com.studiotab.app.data.settings
 import android.content.Context
 import com.studiotab.app.domain.MixSettings
 import com.studiotab.app.domain.TabSync
+import com.studiotab.engine.practice.Loops
+import com.studiotab.engine.practice.NamedLoop
+import com.studiotab.engine.practice.PedalMap
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -75,6 +78,9 @@ class SettingsRepository(private val context: Context) {
         const val RUN_PREFIX = "run_"
         const val MIX_PREFIX = "mix_"
         const val TABSYNC_PREFIX = "tabsync_"
+        const val LOOPS_PREFIX = "loops_"
+        val PEDAL = stringPreferencesKey("pedal_keys")
+        val AUTO_ADVANCE = booleanPreferencesKey("setlist_auto_advance")
     }
 
     val data: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -134,7 +140,7 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun moveMix(oldName: String, newName: String) = context.dataStore.edit {
-        for (prefix in listOf(Keys.MIX_PREFIX, Keys.TABSYNC_PREFIX)) {
+        for (prefix in listOf(Keys.MIX_PREFIX, Keys.TABSYNC_PREFIX, Keys.LOOPS_PREFIX)) {
             val old = stringPreferencesKey(prefix + oldName)
             val value = it[old] ?: continue
             it.remove(old)
@@ -149,6 +155,27 @@ class SettingsRepository(private val context: Context) {
     suspend fun saveTabSync(baseName: String, sync: TabSync) = context.dataStore.edit {
         it[stringPreferencesKey(Keys.TABSYNC_PREFIX + baseName)] = sync.encode()
     }
+
+    /** Boucles nommées d'un morceau (« Intro », « Solo »…). */
+    suspend fun loadLoops(baseName: String): List<NamedLoop> =
+        Loops.decode(context.dataStore.data.first()[stringPreferencesKey(Keys.LOOPS_PREFIX + baseName)])
+
+    suspend fun saveLoops(baseName: String, loops: List<NamedLoop>) = context.dataStore.edit {
+        val key = stringPreferencesKey(Keys.LOOPS_PREFIX + baseName)
+        if (loops.isEmpty()) it.remove(key) else it[key] = Loops.encode(loops)
+    }
+
+    /** Touches de la pédale Bluetooth. */
+    val pedal: Flow<PedalMap> = context.dataStore.data.map { PedalMap.decode(it[Keys.PEDAL]) }
+
+    suspend fun savePedal(map: PedalMap?) = context.dataStore.edit {
+        if (map == null) it.remove(Keys.PEDAL) else it[Keys.PEDAL] = map.encode()
+    }
+
+    /** Dans une liste de morceaux : charger le suivant quand un morceau se termine. */
+    val autoAdvance: Flow<Boolean> = context.dataStore.data.map { it[Keys.AUTO_ADVANCE] ?: true }
+
+    suspend fun setAutoAdvance(on: Boolean) = context.dataStore.edit { it[Keys.AUTO_ADVANCE] = on }
 
     suspend fun setSeparationThreads(value: Int) = context.dataStore.edit { it[Keys.THREADS] = value.coerceIn(1, 8) }
 

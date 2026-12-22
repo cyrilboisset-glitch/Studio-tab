@@ -18,6 +18,7 @@ import android.os.IBinder
 import com.studiotab.app.MainActivity
 import com.studiotab.app.R
 import com.studiotab.app.StudioTabApp
+import com.studiotab.engine.practice.PedalMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -40,6 +41,7 @@ class PlayerService : Service() {
     private var idleStop: Job? = null
 
     private val player get() = (application as StudioTabApp).container.player
+    private val pedal get() = (application as StudioTabApp).container.pedal
 
     private val noisy = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -58,6 +60,9 @@ class PlayerService : Service() {
                 override fun onPause() = player.pause()
                 override fun onStop() = player.unload()
                 override fun onSeekTo(pos: Long) = player.seekToMs(pos)
+                // Boutons « suivant » et « précédent » (casque, pédale) quand l'appli n'est pas à l'écran.
+                override fun onSkipToNext() = pedal.press(PedalMap.KEY_MEDIA_NEXT)
+                override fun onSkipToPrevious() = pedal.press(PedalMap.KEY_MEDIA_PREVIOUS)
             })
             isActive = true
         }
@@ -110,7 +115,8 @@ class PlayerService : Service() {
             PlaybackState.Builder()
                 .setActions(
                     PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or
-                        PlaybackState.ACTION_STOP or PlaybackState.ACTION_SEEK_TO,
+                        PlaybackState.ACTION_STOP or PlaybackState.ACTION_SEEK_TO or
+                        PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS,
                 )
                 .setState(
                     if (s.playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,

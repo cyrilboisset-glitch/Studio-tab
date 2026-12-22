@@ -21,6 +21,8 @@ import com.studiotab.app.domain.Naming
 import com.studiotab.engine.CountIn
 import com.studiotab.engine.Htdemucs
 import com.studiotab.engine.Loop
+import com.studiotab.engine.practice.Loops
+import com.studiotab.engine.practice.NamedLoop
 import com.studiotab.engine.Mixer
 import com.studiotab.engine.Pcm16File
 import com.studiotab.engine.Pcm16Writer
@@ -86,6 +88,8 @@ data class PlayerState(
     val speed: Float = 1f,
     val loopStartMs: Long? = null,
     val loopEndMs: Long? = null,
+    /** Boucles nommées enregistrées pour ce morceau. */
+    val loops: List<NamedLoop> = emptyList(),
     val tracks: List<TrackUi> = emptyList(),
     val export: ExportState = ExportState.Idle,
     /** Le morceau commence par l'instrument retiré : 4 temps de compte à rebours avant le départ. */
@@ -129,6 +133,8 @@ class PlayerController(
     private val takeSlots = List(MAX_TAKES) { TakeSlot() }
     private var takeNames: List<String> = emptyList()
     var takeHost: TakeHost? = null
+    /** Appelé quand un morceau arrive à sa fin (hors boucle) : la liste de morceaux s'en sert pour charger le suivant. */
+    var onEnded: ((String) -> Unit)? = null
     private var core: PlayerCore? = null
     private var mixer: Mixer? = null
     private var sources: List<Pcm16File> = emptyList()
@@ -191,6 +197,7 @@ class PlayerController(
         core = pc
         loopStart = null
         loopEnd = null
+        val savedLoops = settings.loadLoops(base)
         routing.setMode(OutputMode.fromKey(settings.current().audioOutput))
         engine = AudioEngine(pc, routing)
 
@@ -198,7 +205,7 @@ class PlayerController(
             it.copy(
                 phase = PlayerPhase.READY, progress = 1f, waitNote = null, durationMs = ms(pc.totalFrames), speed = pc.speed,
                 tracks = trackStates(), positionMs = 0,
-                countInEnabled = saved.countIn, bpm = saved.bpm,
+                countInEnabled = saved.countIn, bpm = saved.bpm, loops = savedLoops,
             )
         }
         if (saved.countIn && saved.bpm == null) detectTempo()
@@ -453,6 +460,67 @@ class PlayerController(
         _state.update { it.copy(loopStartMs = a?.let(::ms), loopEndMs = b?.let(::ms), message = message) }
     }
 
+    // ───────────────────────── Boucles nommées ─────────────────────────
+
+    /** Garde la boucle A-B en cours sous [name] ; une boucle du même nom est remplacée. */
+    fun saveLoop(name: String) {
+        val st = _state.value
+        val a = st.loopStartMs
+        val b = st.loopEndMs
+        if (st.base == null || a == null || b == null) return
+        val updated = Loops.put(st.loops, name, a, b)
+        if (updated == null) {
+            _state.update { it.copy(message = "Boucle non enregistrée : nom vide, ou ${Loops.MAX_LOOPS} boucles déjà gardées.") }
+            return
+        }
+        storeLoops(st.base, updated, "Boucle « ${name.trim().take(Loops.MAX_NAME)} » enregistrée.")
+    }
+
+    fun deleteLoop(name: String) {
+        val st = _state.value
+        val base = st.base ?: return
+        storeLoops(base, Loops.remove(st.loops, name), "Boucle « $name » supprimée.")
+    }
+
+    private fun storeLoops(base: String, loops: List<NamedLoop>, done: String) {
+        _state.update { it.copy(loops = loops, message = done) }
+        scope.launch { settings.saveLoops(base, loops) }
+    }
+
+    /** Pose les points A et B d'une boucle enregistrée et saute à son début. */
+    fun useLoop(loop: NamedLoop) {
+        val pc = core ?: return
+        val a = frames(loop.startMs).coerceIn(0L, pc.totalFrames)
+        val b = frames(loop.endMs).coerceIn(0L, pc.totalFrames)
+        if (b <= a + MIN_LOOP_FRAMES) return
+        loopStart = a
+        loopEnd = b
+        applyLoop(null)
+        seekToMs(ms(a))
+    }
+
+    fun nextLoop() {
+        val st = _state.value
+        val next = Loops.next(st.loops, st.loopStartMs, st.loopEndMs)
+        if (next == null) _state.update { it.copy(message = "Aucune boucle enregistrée pour ce morceau.") } else useLoop(next)
+    }
+
+    /** Un seul bouton pour la pédale : pose A, puis B, puis efface la boucle. */
+    fun cycleLoopPoint() {
+        when {
+            core == null -> Unit
+            loopStart == null -> setLoopStart()
+            loopEnd == null -> setLoopEnd()
+            else -> clearLoop()
+        }
+    }
+
+    /** Retour au début de la boucle en cours, ou du morceau sans boucle. */
+    fun restart() {
+        val st = _state.value
+        seekToMs(if (st.loopStartMs != null && st.loopEndMs != null) st.loopStartMs else 0L)
+    }
+
     fun clearMessage() = _state.update { it.copy(message = null) }
 
     private fun currentFrames(): Long? = engine?.audiblePosition()
@@ -491,6 +559,7 @@ class PlayerController(
                     delay(300)
                     pc.seek(0)
                     _state.update { it.copy(positionMs = 0) }
+                    _state.value.base?.let { ended -> scope.launch(Dispatchers.Main) { onEnded?.invoke(ended) } }
                     break
                 }
                 if (!_state.value.playing) break

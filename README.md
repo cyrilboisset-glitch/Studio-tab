@@ -14,6 +14,15 @@ Bluetooth (phase 5, ci-dessous) ; (2) plus tard, simuler amplis et effets dans l
 Phase 6 : analyser le son d'une piste pour proposer un preset au Plug Pro ; boucle de correction par USB-C (6b) ;
 simulateur d'amplis et d'effets dans l'appli : voir les sections ci-dessous.
 
+## Répéter et jouer sur scène (version 0.17.0)
+
+- **Interface.** L'accueil a une barre en bas : **Morceaux**, **Listes**, **Catalogue**, **Plug Pro**. La fiche d'un morceau est rangée en quatre onglets (**Jouer**, **Tablature**, **Son**, **Fichiers**). Dans le lecteur, la lecture reste en haut et le reste est en onglets (**Pistes**, **Répéter**, **Son**, **Studio**).
+- **Boucles nommées.** Posez A et B puis **Enregistrer cette boucle** (intro, riff, solo…) : jusqu'à 24 par morceau, rappelées d'un appui, gardées si le morceau est renommé.
+- **Listes de morceaux.** Onglet **Listes** : créez une liste, ordonnez les morceaux, puis **Jouer la liste** ou **Mode scène**. Le preset du Plug Pro suit le morceau ; un morceau sans preset laisse le son précédent. À la fin d'un morceau, le suivant est chargé et attend (désactivable). Les morceaux sans pistes séparées sont sautés.
+- **Mode scène.** Gros boutons (lecture, début, boucles, précédent, suivant), écran gardé allumé.
+- **Pédale Bluetooth.** Réglages › **Pédale Bluetooth**. Sont reconnues les pédales qui envoient des touches (mode clavier ou tourne-pages) ou des commandes média, pas celles qui n'envoient que du MIDI. Réglage de départ : « page suivante » joue ou arrête, « page précédente » revient au début ; chaque action peut apprendre une autre touche. La pédale agit dans le lecteur, la scène et la tablature, avec l'appli à l'écran.
+- **Catalogue de sons hors ligne.** 30 morceaux, guitare et basse, livrés avec l'appli (`tools/gen_preset_catalog.py`), cherchables par groupe ou titre, et proposés dans l'onglet **Son** du morceau qui porte le même nom. Ce sont des points de départ composés d'après la connaissance du matériel des artistes, **non vérifiés à l'oreille**.
+
 ## Studio : s'enregistrer sur le morceau (version 0.12.0)
 
 - **Enregistrer.** Dans le lecteur, la carte « Studio » enregistre l'entrée USB (interface audio comme la Scarlett Solo, ou

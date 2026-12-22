@@ -37,11 +37,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import com.studiotab.app.player.ExportState
 import com.studiotab.app.player.PlayerPhase
 import com.studiotab.app.player.PlayerState
 import com.studiotab.app.studio.StudioUi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.runtime.key
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.studiotab.engine.practice.Loops
+import com.studiotab.engine.practice.NamedLoop
 import java.util.Locale
 
 /** Actions du lecteur, regroupées pour ne pas allonger les signatures. */
@@ -66,7 +78,16 @@ class PlayerActions(
     val onScaleBpm: (Double) -> Unit,
     val onTapTempo: () -> Unit,
     val onDetectTempo: () -> Unit,
+    val onSaveLoop: (String) -> Unit,
+    val onUseLoop: (NamedLoop) -> Unit,
+    val onDeleteLoop: (String) -> Unit,
+    val onStage: () -> Unit,
+    val onPreviousSong: () -> Unit,
+    val onNextSong: () -> Unit,
 )
+
+private val PLAYER_TABS = listOf("Pistes", "Répéter", "Son", "Studio")
+private const val STUDIO_TAB = 3
 
 fun formatClock(ms: Long): String {
     val total = (ms / 1000).coerceAtLeast(0)
@@ -83,6 +104,9 @@ fun PlayerScreen(
     actions: PlayerActions,
     studioActions: StudioActions,
     soundActions: SoundActions,
+    list: NowPlayingList?,
+    tab: Int,
+    onTab: (Int) -> Unit,
 ) {
     LaunchedEffect(state.message) {
         val text = state.message ?: return@LaunchedEffect
@@ -96,16 +120,25 @@ fun PlayerScreen(
                 navigationIcon = {
                     IconButton(onClick = actions.onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour") }
                 },
+                actions = {
+                    TextButton(onClick = actions.onStage, enabled = !studio.recording) { Text("Mode scène") }
+                },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        Column(
-            Modifier.padding(padding).padding(16.dp).fillMaxSize().verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            when (state.phase) {
-                PlayerPhase.IDLE, PlayerPhase.PREPARING -> {
+        if (state.phase == PlayerPhase.READY) {
+            Ready(state, studio, sounds, actions, studioActions, soundActions, list, tab, onTab, Modifier.padding(padding))
+        } else {
+            Column(Modifier.padding(padding).padding(16.dp).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (state.phase == PlayerPhase.ERROR) {
+                    Text("Lecture impossible", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
+                    Text(state.message ?: "Erreur inconnue.", color = MaterialTheme.colorScheme.error)
+                    Button(onClick = actions.onRetry, modifier = Modifier.fillMaxWidth()) { Text("Réessayer") }
+                } else if (state.phase == PlayerPhase.IDLE) {
+                    Text("Le lecteur a été fermé (arrêt ou longue pause).", style = MaterialTheme.typography.titleMedium)
+                    Button(onClick = actions.onRetry, modifier = Modifier.fillMaxWidth()) { Text("Recharger le morceau") }
+                } else {
                     Text(state.waitNote ?: "Préparation des pistes…", style = MaterialTheme.typography.titleMedium)
                     LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.fillMaxWidth())
                     Text(
@@ -115,17 +148,28 @@ fun PlayerScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                PlayerPhase.ERROR -> {
-                    Text("Lecture impossible", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
-                    Text(state.message ?: "Erreur inconnue.", color = MaterialTheme.colorScheme.error)
-                    Button(onClick = actions.onRetry, modifier = Modifier.fillMaxWidth()) { Text("Réessayer") }
-                }
-                PlayerPhase.READY -> Ready(state, studio, sounds, actions, studioActions, soundActions)
+                if (list != null) SongArrows(list, actions)
             }
         }
     }
 }
 
+@Composable
+private fun SongArrows(list: NowPlayingList, actions: PlayerActions) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        TextButton(onClick = actions.onPreviousSong, enabled = list.hasPrevious) { Text("◀ Précédent") }
+        Text(
+            "${list.name} ${list.position}/${list.size}",
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 1,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = actions.onNextSong, enabled = list.hasNext) { Text("Suivant ▶") }
+    }
+}
+
+/** Le transport reste en haut de l'écran ; le reste est rangé en onglets. */
 @Composable
 private fun Ready(
     state: PlayerState,
@@ -134,12 +178,56 @@ private fun Ready(
     actions: PlayerActions,
     studioActions: StudioActions,
     soundActions: SoundActions,
+    list: NowPlayingList?,
+    selected: Int,
+    onTab: (Int) -> Unit,
+    modifier: Modifier,
 ) {
+    // Pendant une prise, on reste sur le Studio : c'est là que sont le niveau et le bouton d'arrêt.
+    val tab = if (studio.recording) STUDIO_TAB else selected
+    // Téléphone couché : pas assez de hauteur pour garder le transport fixe, tout défile ensemble.
+    val short = LocalConfiguration.current.screenHeightDp < 520
+    Column(if (short) modifier.fillMaxSize().verticalScroll(rememberScrollState()) else modifier.fillMaxSize()) {
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            Transport(state, actions)
+            if (list != null) SongArrows(list, actions)
+        }
+        TabRow(selectedTabIndex = tab) {
+            PLAYER_TABS.forEachIndexed { i, label ->
+                Tab(selected = tab == i, onClick = { onTab(i) }, enabled = !studio.recording || i == STUDIO_TAB, text = { Text(label, maxLines = 1) })
+            }
+        }
+        // Une position de défilement par onglet.
+        key(tab) {
+            Column(
+                if (short) Modifier.fillMaxWidth().padding(16.dp)
+                else Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                when (tab) {
+                    0 -> {
+                        MixCard(state, actions)
+                        ExportCard(state, actions)
+                    }
+                    1 -> {
+                        LoopCard(state, actions)
+                        SpeedCard(state, actions)
+                        CountInCard(state, actions)
+                    }
+                    2 -> SongSoundsCard(sounds, soundActions, showTarget = true)
+                    else -> StudioCard(studio, studioActions)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Transport(state: PlayerState, actions: PlayerActions) {
     // Position pendant que le doigt déplace le curseur : on n'envoie le saut qu'au relâchement.
     var dragging by remember { mutableStateOf<Float?>(null) }
     val duration = state.durationMs.coerceAtLeast(1)
     val shown = dragging ?: (state.positionMs.toFloat() / duration).coerceIn(0f, 1f)
-
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Slider(
@@ -171,9 +259,10 @@ private fun Ready(
             }
         }
     }
+}
 
-    CountInCard(state, actions)
-
+@Composable
+private fun SpeedCard(state: PlayerState, actions: PlayerActions) {
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Vitesse : ${(state.speed * 100).toInt()} %", style = MaterialTheme.typography.titleMedium)
@@ -191,10 +280,13 @@ private fun Ready(
             if (state.speed != 1f) TextButton(onClick = { actions.onSpeed(1f) }) { Text("Revenir à 100 %") }
         }
     }
+}
 
+@Composable
+private fun LoopCard(state: PlayerState, actions: PlayerActions) {
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Boucle A-B", style = MaterialTheme.typography.titleMedium)
+            Text("Boucles", style = MaterialTheme.typography.titleMedium)
             val a = state.loopStartMs
             val b = state.loopEndMs
             Text(
@@ -212,13 +304,71 @@ private fun Ready(
                     Text("Effacer")
                 }
             }
+            NamedLoops(state, actions)
         }
     }
+}
 
-    SongSoundsCard(sounds, soundActions, showTarget = true)
+/** Les boucles gardées pour ce morceau : un appui la rappelle, « Enregistrer » garde la boucle A-B en cours. */
+@Composable
+private fun NamedLoops(state: PlayerState, actions: PlayerActions) {
+    var naming by rememberSaveable { mutableStateOf(false) }
+    var deleting by rememberSaveable { mutableStateOf<String?>(null) }
+    val current = Loops.indexOf(state.loops, state.loopStartMs, state.loopEndMs)
+    if (state.loopStartMs != null && state.loopEndMs != null && current < 0) {
+        Button(onClick = { naming = true }, modifier = Modifier.fillMaxWidth()) { Text("Enregistrer cette boucle") }
+    }
+    if (state.loops.isEmpty()) {
+        Text(
+            "Aucune boucle gardée. Posez A et B, puis enregistrez le passage sous un nom (intro, riff, solo…).",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    } else {
+        state.loops.forEachIndexed { i, loop ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                FilterChip(
+                    selected = i == current,
+                    onClick = { actions.onUseLoop(loop) },
+                    label = { Text("${loop.name}  ${formatClock(loop.startMs)} → ${formatClock(loop.endMs)}", maxLines = 1) },
+                )
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = { deleting = loop.name }) { Icon(Icons.Default.Close, contentDescription = "Supprimer la boucle ${loop.name}") }
+            }
+        }
+    }
+    if (naming) {
+        var name by rememberSaveable { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { naming = false },
+            title = { Text("Nom de la boucle") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = name, onValueChange = { name = it.take(Loops.MAX_NAME) }, label = { Text("Nom") }, singleLine = true)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (s in Loops.SUGGESTIONS) FilterChip(selected = name == s, onClick = { name = s }, label = { Text(s) })
+                    }
+                    if (state.loops.any { it.name.equals(name.trim(), ignoreCase = true) }) {
+                        Text("La boucle de ce nom sera remplacée.", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { naming = false; actions.onSaveLoop(name) }, enabled = name.isNotBlank()) { Text("Enregistrer") } },
+            dismissButton = { TextButton(onClick = { naming = false }) { Text("Annuler") } },
+        )
+    }
+    deleting?.let { name ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text("Supprimer la boucle « $name » ?") },
+            confirmButton = { TextButton(onClick = { deleting = null; actions.onDeleteLoop(name) }) { Text("Supprimer") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Annuler") } },
+        )
+    }
+}
 
-    StudioCard(studio, studioActions)
-
+@Composable
+private fun MixCard(state: PlayerState, actions: PlayerActions) {
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Pistes", style = MaterialTheme.typography.titleMedium)
@@ -243,7 +393,10 @@ private fun Ready(
             }
         }
     }
+}
 
+@Composable
+private fun ExportCard(state: PlayerState, actions: PlayerActions) {
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Exporter le mix", style = MaterialTheme.typography.titleMedium)

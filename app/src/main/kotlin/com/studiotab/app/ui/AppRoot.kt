@@ -41,6 +41,10 @@ private const val PLUGPRO = "plugpro"
 private const val ANALYSIS = "analysis"
 private const val SIM = "sim"
 private const val CORRECTION = "correction"
+private const val LISTS = "lists"
+private const val CATALOG = "catalog"
+private const val STAGE = "stage"
+private const val PEDAL = "pedal"
 
 @Composable
 fun AppRoot(vm: MainViewModel) {
@@ -79,9 +83,19 @@ fun AppRoot(vm: MainViewModel) {
     val audioRoute by vm.audioRoute.collectAsState()
     val studioUi by vm.studio.ui.collectAsState()
 
+    val setlistsUi by vm.setlists.ui.collectAsState()
+    val pedalUi by vm.pedal.ui.collectAsState()
+
     val snackbar = remember { SnackbarHostState() }
     var screen by rememberSaveable { mutableStateOf(LIBRARY) }
     var selectedBase by rememberSaveable { mutableStateOf<String?>(null) }
+    var songTab by rememberSaveable { mutableStateOf(0) }
+    var playerTab by rememberSaveable { mutableStateOf(0) }
+    var openListId by rememberSaveable { mutableStateOf<String?>(null) }
+    // D'où l'on est venu, pour que « retour » y ramène.
+    var playerReturn by rememberSaveable { mutableStateOf(SONG) }
+    var stageReturn by rememberSaveable { mutableStateOf(SONG) }
+    var tabReturn by rememberSaveable { mutableStateOf(SONG) }
     var plugProTab by rememberSaveable { mutableStateOf(0) }
     var showRename by remember { mutableStateOf(false) }
     var folderFallback by remember { mutableStateOf<UiEvent.OpenFolder?>(null) }
@@ -127,6 +141,53 @@ fun AppRoot(vm: MainViewModel) {
         }
     }
 
+    // La pédale ne commande que les écrans où l'on joue.
+    androidx.compose.runtime.SideEffect { vm.pedal.playing = !setupNeeded && screen in setOf(PLAYER, STAGE, TAB) }
+
+    // Le lecteur a changé de morceau (liste, pédale) : les écrans de jeu suivent.
+    LaunchedEffect(playerState.base) {
+        val base = playerState.base ?: return@LaunchedEffect
+        if (screen in setOf(PLAYER, STAGE, TAB) && base != selectedBase) {
+            selectedBase = base
+            if (screen == TAB) vm.tabs.open(base)
+        }
+    }
+
+    LaunchedEffect(setlistsUi.message) {
+        val text = setlistsUi.message ?: return@LaunchedEffect
+        vm.setlists.clearMessage()
+        snackbar.showSnackbar(text)
+    }
+
+    val nowPlaying = setlistsUi.playing?.let { list ->
+        val i = list.songs.indexOf(playerState.base)
+        if (i < 0) null else NowPlayingList(list.name, i + 1, list.songs.size, vm.setlists.neighbour(-1) != null, vm.setlists.neighbour(1) != null)
+    }
+
+    /** Ouvre le lecteur (ou le mode scène) sur le morceau choisi depuis sa fiche : on quitte la liste s'il n'en fait pas partie. */
+    fun openSong(target: String) {
+        val base = selectedBase ?: return
+        if (setlistsUi.playing?.songs?.contains(base) != true) vm.setlists.leave()
+        vm.player.load(base)
+        if (target == PLAYER) playerReturn = SONG else stageReturn = SONG
+        screen = target
+    }
+
+    fun openTab(from: String) {
+        selectedBase?.let { vm.tabs.open(it) }
+        tabReturn = from
+        screen = TAB
+    }
+
+    fun goHome(tab: HomeTab) {
+        screen = when (tab) {
+            HomeTab.SONGS -> LIBRARY
+            HomeTab.LISTS -> LISTS
+            HomeTab.CATALOG -> CATALOG
+            HomeTab.PLUGPRO -> PLUGPRO
+        }
+    }
+
     val soundActions = SoundActions(
         load = { id -> vm.profiles.load(id) },
         choose = vm.profiles::setSongProfile,
@@ -146,7 +207,15 @@ fun AppRoot(vm: MainViewModel) {
     }
 
     BackHandler(enabled = !setupNeeded && screen != LIBRARY) {
-        screen = when (screen) { PLAYER, ANALYSIS, TAB -> SONG; CORRECTION -> ANALYSIS; else -> LIBRARY }
+        screen = when (screen) {
+            PLAYER -> playerReturn
+            STAGE -> stageReturn
+            TAB -> tabReturn
+            ANALYSIS -> SONG
+            CORRECTION -> ANALYSIS
+            PEDAL -> SETTINGS
+            else -> LIBRARY
+        }
     }
 
     if (setupNeeded) {
@@ -176,10 +245,14 @@ fun AppRoot(vm: MainViewModel) {
                 onBack = { screen = LIBRARY },
                 onOpenFolder = { kind: FolderKind -> vm.openFolder(kind, selectedBase) },
                 onRename = { showRename = true },
-                onOpenPlayer = {
-                    selectedBase?.let(vm.player::load)
-                    screen = PLAYER
-                },
+                onOpenPlayer = { openSong(PLAYER) },
+                onStage = { openSong(STAGE) },
+                setlists = setlistsUi.lists,
+                onAddToList = { id -> selectedBase?.let { vm.setlists.add(id, it); vm.notify("Morceau ajouté à la liste.") } },
+                onNewList = { name -> selectedBase?.let { base -> vm.setlists.create(name)?.let { vm.setlists.add(it, base); vm.notify("Liste créée.") } } },
+                onAddFromCatalog = vm.profiles::addFromCatalog,
+                tab = songTab,
+                onTab = { songTab = it },
                 preparation = run {
                     val b = selectedBase
                     val running = (prepStatus as? PreparationManager.Status.Running)?.takeIf { it.base == b }
@@ -201,7 +274,7 @@ fun AppRoot(vm: MainViewModel) {
                     onSave = vm::savePdfTab,
                     onCancel = vm.tabs::cancelPdf,
                 ),
-                onOpenTab = { selectedBase?.let { vm.tabs.open(it) }; screen = TAB },
+                onOpenTab = { openTab(SONG) },
                 onRemoveTab = { selectedBase?.let(vm::removeTab) },
                 onPrepare = { selectedBase?.let(vm::prepare) },
                 onCancelPreparation = { selectedBase?.let(vm::cancelPreparation) },
@@ -295,6 +368,9 @@ fun AppRoot(vm: MainViewModel) {
                 ),
                 soundActions = soundActions,
                 snackbar = snackbar,
+                list = nowPlaying,
+                tab = playerTab,
+                onTab = { playerTab = it },
                 studioActions = StudioActions(
                     onRecord = vm.studio::startRecording,
                     onStop = vm.studio::stopRecording,
@@ -306,7 +382,13 @@ fun AppRoot(vm: MainViewModel) {
                     onRefreshInput = vm.studio::refreshInput,
                 ),
                 actions = PlayerActions(
-                    onBack = { screen = SONG },
+                    onBack = { screen = playerReturn },
+                    onStage = { stageReturn = PLAYER; screen = STAGE },
+                    onSaveLoop = vm.player::saveLoop,
+                    onUseLoop = vm.player::useLoop,
+                    onDeleteLoop = vm.player::deleteLoop,
+                    onPreviousSong = { vm.setlists.step(-1) },
+                    onNextSong = { vm.setlists.step(1) },
                     onRetry = { selectedBase?.let { vm.player.unload(); vm.player.load(it) } },
                     onTogglePlay = vm.player::togglePlay,
                     onSeek = vm.player::seekToMs,
@@ -328,13 +410,87 @@ fun AppRoot(vm: MainViewModel) {
                     onDetectTempo = vm.player::detectTempo,
                 ),
             )
+            STAGE -> StageScreen(
+                state = playerState,
+                sounds = com.studiotab.app.profiles.SongSounds.ui(
+                    playerState.base,
+                    profilesUi,
+                    bassSilent = com.studiotab.app.profiles.SongSounds.silent(playerState.tracks, "basse"),
+                    guitarSilent = com.studiotab.app.profiles.SongSounds.silent(playerState.tracks, "guitare"),
+                ),
+                list = nowPlaying,
+                plugProReady = plugProUi.link is PlugProLink.State.Ready,
+                hasTab = songs.any { it.baseName == selectedBase && it.hasTabs },
+                snackbar = snackbar,
+                actions = StageActions(
+                    onExit = { screen = stageReturn },
+                    onTogglePlay = vm.player::togglePlay,
+                    onRestart = vm.player::restart,
+                    onUseLoop = vm.player::useLoop,
+                    onClearLoop = vm.player::clearLoop,
+                    onPreviousSong = { vm.setlists.step(-1) },
+                    onNextSong = { vm.setlists.step(1) },
+                    onTab = { openTab(STAGE) },
+                    onReload = { selectedBase?.let { vm.player.unload(); vm.player.load(it) } },
+                    onClearMessage = vm.player::clearMessage,
+                ),
+            )
+            LISTS -> SetlistsScreen(
+                ui = setlistsUi,
+                songs = songs,
+                openId = openListId,
+                preparationLabel = { base ->
+                    val running = prepStatus as? PreparationManager.Status.Running
+                    when {
+                        running?.base == base -> "préparation ${(running.fraction * 100).toInt()} %"
+                        base in prepQueue -> "préparation en attente"
+                        base in prepReady -> "prêt"
+                        else -> null
+                    }
+                },
+                snackbar = snackbar,
+                actions = SetlistActions(
+                    create = vm.setlists::create,
+                    rename = vm.setlists::rename,
+                    delete = vm.setlists::delete,
+                    add = vm.setlists::add,
+                    remove = vm.setlists::remove,
+                    move = vm.setlists::move,
+                    setAutoAdvance = vm.setlists::setAutoAdvance,
+                    play = { id, from, stage ->
+                        if (vm.setlists.start(id, from)) {
+                            selectedBase = vm.player.state.value.base
+                            if (stage) stageReturn = LISTS else playerReturn = LISTS
+                            screen = if (stage) STAGE else PLAYER
+                        }
+                    },
+                    prepareAll = { bases -> bases.forEach(vm::prepare); vm.notify("Préparation lancée en arrière-plan.") },
+                ),
+                onOpen = { openListId = it },
+                onHome = ::goHome,
+            )
+            CATALOG -> CatalogScreen(
+                songs = songs,
+                profiles = profilesUi.items,
+                snackbar = snackbar,
+                onAdd = vm.profiles::addFromCatalog,
+                onHome = ::goHome,
+            )
+            PEDAL -> PedalScreen(
+                ui = pedalUi,
+                onBack = { screen = SETTINGS },
+                onConfiguring = { vm.pedal.configuring = it },
+                onLearn = vm.pedal::learn,
+                onClear = vm.pedal::clear,
+                onReset = vm.pedal::reset,
+            )
             TAB -> TabScreen(
                 tab = tabState,
                 player = playerState,
                 tv = TvUi(tvDisplays, tvOn, audioRoute.label, audioRoute.tvRisk),
                 snackbar = snackbar,
                 actions = TabActions(
-                    onBack = { screen = SONG },
+                    onBack = { screen = tabReturn },
                     onTogglePlay = vm.player::togglePlay,
                     onLoadPlayer = { selectedBase?.let(vm.player::load) },
                     onSeekMs = vm.player::seekToMs,
@@ -436,6 +592,7 @@ fun AppRoot(vm: MainViewModel) {
                 onInstallUpdate = vm::installUpdate,
                 onCancelUpdate = vm::cancelUpdate,
                 onDismissUpdate = vm::dismissUpdate,
+                onPedal = { screen = PEDAL },
             )
             else -> LibraryScreen(
                 songs = songs,
@@ -459,10 +616,10 @@ fun AppRoot(vm: MainViewModel) {
                     }
                 },
                 snackbar = snackbar,
-                onSong = { selectedBase = it.baseName; screen = SONG },
+                onSong = { selectedBase = it.baseName; songTab = 0; screen = SONG },
                 onInbox = { screen = INBOX },
                 onSettings = { screen = SETTINGS },
-                onPlugPro = { screen = PLUGPRO },
+                onHome = ::goHome,
                 onSimulator = { screen = SIM },
                 onRefresh = vm::requestRefresh,
                 onPickFiles = vm::addUris,

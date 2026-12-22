@@ -107,6 +107,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Lecteur multipiste (vit autant que l'appli, pas que l'écran). */
     val player = container.player
+    val setlists = container.setlists
+    val pedal = container.pedal
 
     /** Pont Bluetooth vers le NUX Mighty Plug Pro (vit autant que l'appli). */
     val plugPro = container.plugPro
@@ -399,6 +401,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 container.player.unloadIf(oldBase)
                 container.takeStore.move(oldBase, newBase)
                 container.profiles.songRenamed(oldBase, newBase)
+                container.setlists.songRenamed(oldBase, newBase)
                 requestRefresh()
                 onDone(newBase)
             } catch (e: AlreadyExistsException) {

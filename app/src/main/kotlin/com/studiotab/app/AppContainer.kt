@@ -58,10 +58,16 @@ class AppContainer(context: Context) {
     val takeStore = com.studiotab.app.studio.TakeStore(java.io.File(context.filesDir, "takes"))
     val studio = com.studiotab.app.studio.StudioController(context, player, settings, liveRig, takeStore)
 
+    val setlists = com.studiotab.app.setlists.SetlistController(
+        com.studiotab.app.setlists.SetlistStore(java.io.File(context.filesDir, "setlists.json")), player, settings, library,
+    )
+    val pedal = com.studiotab.app.pedal.PedalController(settings, player, setlists, studio)
+
     init {
         // Les pistes du morceau ouvert dans le lecteur ne sont jamais supprimées pour faire de la place.
         preparation.protectedBases = { setOfNotNull(player.state.value.base) }
         player.takeHost = studio
+        player.onEnded = setlists::songEnded
     }
 
     /** Vrai quand l'appli est à l'écran : on n'envoie alors pas de notification. */

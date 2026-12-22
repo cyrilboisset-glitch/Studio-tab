@@ -3,6 +3,7 @@ package com.studiotab.app
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -33,6 +34,10 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         handleIntent(intent)
     }
+
+    /** La pédale Bluetooth envoie des touches : on les prend avant que les boutons de l'écran ne les reçoivent. */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        container.pedal.onKey(event.keyCode, event.action == KeyEvent.ACTION_DOWN, event.repeatCount) || super.dispatchKeyEvent(event)
 
     override fun onStart() {
         super.onStart()

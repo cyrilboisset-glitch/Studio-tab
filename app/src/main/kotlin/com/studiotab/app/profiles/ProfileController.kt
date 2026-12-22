@@ -247,6 +247,30 @@ class ProfileController(
         }
     }
 
+    /**
+     * Ajoute un preset du catalogue à vos profils. Avec [base], il est aussi choisi pour ce morceau et cet instrument.
+     * Ajouter deux fois le même preset ne crée pas de doublon.
+     */
+    fun addFromCatalog(file: PresetFile, base: String?) {
+        val slot = SongMatch.slotOf(file.instrument) ?: return
+        scope.launch {
+            try {
+                val wanted = PresetFile(file.name, slot, file.notes, file.preset, base ?: file.song)
+                val text = PresetJson.write(listOf(wanted))
+                val kept = store.list().firstOrNull { p ->
+                    val f = p.file
+                    SongSounds.sameName(f.name, wanted.name) &&
+                        PresetJson.write(listOf(PresetFile(wanted.name, f.instrument, f.notes, f.preset, f.song))) == text
+                } ?: store.add(wanted)
+                if (base != null) store.setLink(base, slot, kept.id)
+                refresh()
+                say(if (base != null) "Preset $slot « ${kept.file.name} » choisi pour ce morceau." else "« ${kept.file.name} » ajouté à vos profils.")
+            } catch (e: Exception) {
+                say(e.message ?: "Ajout impossible.")
+            }
+        }
+    }
+
     /** L'instrument que l'on joue sur ce morceau : « guitare », « basse », ou null pour laisser l'appli décider d'après la piste coupée. */
     fun setPlayed(base: String, slot: String?) {
         scope.launch {

@@ -45,6 +45,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -121,7 +126,7 @@ fun LibraryScreen(
     onSong: (Song) -> Unit,
     onInbox: () -> Unit,
     onSettings: () -> Unit,
-    onPlugPro: () -> Unit,
+    onHome: (HomeTab) -> Unit,
     onSimulator: () -> Unit,
     onRefresh: () -> Unit,
     onPickFiles: (List<Uri>) -> Unit,
@@ -135,12 +140,12 @@ fun LibraryScreen(
                 title = { Text("Studio Tab") },
                 actions = {
                     TextButton(onClick = onSimulator) { Text("Simulateur") }
-                    TextButton(onClick = onPlugPro) { Text("Plug Pro") }
                     IconButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, contentDescription = "Actualiser") }
                     IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, contentDescription = "Réglages") }
                 },
             )
         },
+        bottomBar = { HomeBar(HomeTab.SONGS, onHome) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { picker.launch(arrayOf("audio/*", "application/ogg")) },
@@ -242,7 +247,16 @@ fun SongScreen(
     onRemoveTab: () -> Unit,
     sounds: com.studiotab.app.profiles.SongSounds.Ui,
     soundActions: SoundActions,
+    onStage: () -> Unit,
+    setlists: List<com.studiotab.engine.practice.Setlist>,
+    onAddToList: (listId: String) -> Unit,
+    onNewList: (name: String) -> Unit,
+    onAddFromCatalog: (com.studiotab.engine.plugpro.PresetFile, String) -> Unit,
+    tab: Int,
+    onTab: (Int) -> Unit,
 ) {
+    var choosingList by remember { mutableStateOf(false) }
+    var namingList by remember { mutableStateOf(false) }
     var confirmSeparate by remember { mutableStateOf(false) }
     Scaffold(
         topBar = {
@@ -262,64 +276,153 @@ fun SongScreen(
             }
             return@Scaffold
         }
-        Column(
-            Modifier.padding(padding).padding(16.dp).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Cover(song.coverPath, Modifier.size(120.dp))
-                Column(Modifier.padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(song.title, style = MaterialTheme.typography.titleLarge)
-                    Text(song.artist, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(song.sourceName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.padding(padding).fillMaxSize()) {
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Cover(song.coverPath, Modifier.size(72.dp))
+                Column(Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(song.title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(song.artist, style = MaterialTheme.typography.bodyMedium, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    androidx.compose.foundation.layout.FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        val ready = song.hasStems || song.hasTabs
+                        song.statusLabels.forEach { StatusPill(it, highlighted = ready) }
+                    }
                 }
             }
-            androidx.compose.foundation.layout.FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                val ready = song.hasStems || song.hasTabs
-                song.statusLabels.forEach { StatusPill(it, highlighted = ready) }
+            val playable = song.hasStems && !separation.active
+            TabRow(selectedTabIndex = tab) {
+                SONG_TABS.forEachIndexed { i, label -> Tab(selected = tab == i, onClick = { onTab(i) }, text = { Text(label, maxLines = 1) }) }
             }
-
-            Text("Ouvrir le dossier", style = MaterialTheme.typography.titleSmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(onClick = { onOpenFolder(FolderKind.SOURCES) }, modifier = Modifier.weight(1f)) { Text("Source") }
-                OutlinedButton(onClick = { onOpenFolder(FolderKind.STEMS) }, modifier = Modifier.weight(1f)) { Text("Pistes") }
-            }
-
-            if (song.hasStems && !separation.active) {
-                Button(onClick = onOpenPlayer, modifier = Modifier.fillMaxWidth()) { Text("Ouvrir le lecteur (backing track)") }
-                PreparationCard(preparation, onPrepare, onCancelPreparation)
-                OutlinedButton(onClick = onOpenAnalysis, modifier = Modifier.fillMaxWidth()) {
-                    Text("Analyser le son (guitare / basse)")
+            // Une position de défilement par onglet.
+            key(tab) {
+                Column(
+                    Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    when (tab) {
+                        0 -> {
+                            if (playable) {
+                                Button(onClick = onOpenPlayer, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                                    Text("Ouvrir le lecteur (backing track)")
+                                }
+                                FilledTonalButton(onClick = onStage, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Mode scène") }
+                                PreparationCard(preparation, onPrepare, onCancelPreparation)
+                            } else {
+                                SeparationCard(song, separation, onAsk = { confirmSeparate = true }, onCancel = onCancelSeparation)
+                            }
+                            OutlinedButton(onClick = { choosingList = true }, modifier = Modifier.fillMaxWidth()) { Text("Ajouter à une liste") }
+                        }
+                        1 -> TabCard(hasTabs = song.hasTabs, onImport = onImportTab, pdf = pdf, pdfActions = pdfActions, onOpen = onOpenTab, onRemove = onRemoveTab)
+                        2 -> {
+                            SongSoundsCard(sounds, soundActions, showTarget = false)
+                            SongCatalogCard(song.baseName, sounds, onAddFromCatalog)
+                            if (playable) {
+                                OutlinedButton(onClick = onOpenAnalysis, modifier = Modifier.fillMaxWidth()) { Text("Analyser le son (guitare / basse)") }
+                            }
+                        }
+                        else -> {
+                            Text("Fichier : ${song.sourceName}", style = MaterialTheme.typography.bodyMedium)
+                            Text("Ouvrir le dossier", style = MaterialTheme.typography.titleSmall)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                OutlinedButton(onClick = { onOpenFolder(FolderKind.SOURCES) }, modifier = Modifier.weight(1f)) { Text("Source") }
+                                OutlinedButton(onClick = { onOpenFolder(FolderKind.STEMS) }, modifier = Modifier.weight(1f)) { Text("Pistes") }
+                            }
+                            if (playable) SeparationCard(song, separation, onAsk = { confirmSeparate = true }, onCancel = onCancelSeparation)
+                            OutlinedButton(onClick = onRename, enabled = !separation.active, modifier = Modifier.fillMaxWidth()) {
+                                Text("Renommer le morceau")
+                            }
+                        }
+                    }
                 }
             }
-            SongSoundsCard(sounds, soundActions, showTarget = false)
-            TabCard(hasTabs = song.hasTabs, onImport = onImportTab, pdf = pdf, pdfActions = pdfActions, onOpen = onOpenTab, onRemove = onRemoveTab)
-            SeparationCard(song, separation, onAsk = { confirmSeparate = true }, onCancel = onCancelSeparation)
-            if (confirmSeparate) {
-                AlertDialog(
-                    onDismissRequest = { confirmSeparate = false },
-                    title = { Text("Séparer les pistes ?") },
-                    text = {
-                        Text(
-                            "Le calcul se fait sur le téléphone et peut durer plusieurs minutes (plus que la durée du morceau). " +
-                                "Il continue en arrière-plan avec une notification, et chauffe un peu le téléphone. " +
-                                "Les 6 pistes seront enregistrées dans « 2 Pistes »."
-                        )
-                    },
-                    confirmButton = {
-                        TextButton(onClick = { confirmSeparate = false; onSeparate() }) { Text("Séparer") }
-                    },
-                    dismissButton = { TextButton(onClick = { confirmSeparate = false }) { Text("Annuler") } },
+        }
+        if (confirmSeparate) {
+            AlertDialog(
+                onDismissRequest = { confirmSeparate = false },
+                title = { Text("Séparer les pistes ?") },
+                text = {
+                    Text(
+                        "Le calcul se fait sur le téléphone et peut durer plusieurs minutes (plus que la durée du morceau). " +
+                            "Il continue en arrière-plan avec une notification, et chauffe un peu le téléphone. " +
+                            "Les 6 pistes seront enregistrées dans « 2 Pistes »."
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = { confirmSeparate = false; onSeparate() }) { Text("Séparer") }
+                },
+                dismissButton = { TextButton(onClick = { confirmSeparate = false }) { Text("Annuler") } },
+            )
+        }
+        if (choosingList) {
+            AlertDialog(
+                onDismissRequest = { choosingList = false },
+                title = { Text("Ajouter à une liste") },
+                text = {
+                    Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                        for (list in setlists) {
+                            val already = song.baseName in list.songs
+                            TextButton(
+                                onClick = { choosingList = false; onAddToList(list.id) },
+                                enabled = !already,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text(if (already) "${list.name} (déjà dedans)" else list.name) }
+                        }
+                        TextButton(onClick = { choosingList = false; namingList = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Nouvelle liste…")
+                        }
+                    }
+                },
+                confirmButton = {},
+                dismissButton = { TextButton(onClick = { choosingList = false }) { Text("Fermer") } },
+            )
+        }
+        if (namingList) {
+            NameDialog("Nouvelle liste", "", "Créer", onDismiss = { namingList = false }) { name ->
+                namingList = false
+                onNewList(name)
+            }
+        }
+    }
+}
+
+private val SONG_TABS = listOf("Jouer", "Tablature", "Son", "Fichiers")
+
+/** Les presets du catalogue hors ligne qui correspondent à ce morceau. */
+@Composable
+private fun SongCatalogCard(
+    base: String,
+    sounds: com.studiotab.app.profiles.SongSounds.Ui,
+    onAdd: (com.studiotab.engine.plugpro.PresetFile, String) -> Unit,
+) {
+    val entries = remember(base) { com.studiotab.engine.practice.PresetCatalog.forSong(base) }
+    ElevatedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Catalogue", style = MaterialTheme.typography.titleSmall)
+            if (entries.isEmpty()) {
+                Text(
+                    "Ce morceau n'est pas dans le catalogue (ou son nom est écrit autrement). Voyez l'onglet Catalogue de l'accueil.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            } else {
+                Text(
+                    "Points de départ non vérifiés à l'oreille : ajustez-les avec votre instrument.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                for (preset in entries.flatMap { it.presets }) {
+                    val slot = com.studiotab.engine.plugpro.SongMatch.slotOf(preset.instrument)
+                    val chosen = sounds.picks[slot]?.item?.let { com.studiotab.app.profiles.SongSounds.sameName(it.name, preset.name) } == true
+                    CatalogPreset(
+                        preset,
+                        button = if (chosen) "Choisi pour ce morceau" else "Utiliser pour ce morceau",
+                        enabled = !chosen,
+                        onClick = { onAdd(preset, base) },
+                    )
+                }
             }
-            OutlinedButton(
-                onClick = onRename,
-                enabled = !separation.active,
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text("Renommer le morceau") }
         }
     }
 }
@@ -504,6 +607,7 @@ fun SettingsScreen(
     onInstallUpdate: (UpdateInfo) -> Unit,
     onCancelUpdate: () -> Unit,
     onDismissUpdate: () -> Unit,
+    onPedal: () -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -521,6 +625,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             UpdateCard(updateState, onCheckUpdate, onInstallUpdate, onCancelUpdate, onDismissUpdate)
+            OutlinedButton(onClick = onPedal, modifier = Modifier.fillMaxWidth()) { Text("Pédale Bluetooth") }
             SetupCards(settings, rootOk, onPickRoot, onChooseInboxFolders, onAudioPermissionResult, onNotificationsChange)
             ElevatedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

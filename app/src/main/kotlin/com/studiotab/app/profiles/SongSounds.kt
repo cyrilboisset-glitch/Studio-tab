@@ -48,6 +48,10 @@ object SongSounds {
         }
     }
 
+    /** Vrai si [stored] est le nom [wanted], éventuellement suivi du numéro ajouté quand le nom existait déjà. */
+    fun sameName(stored: String, wanted: String): Boolean =
+        stored.startsWith(wanted, ignoreCase = true) && stored.substring(wanted.length).matches(Regex("( \\(\\d+\\))?"))
+
     /** Résultat du collage d'un JSON pour un morceau et un instrument. */
     sealed interface PastePick {
         class Ok(val file: PresetFile, val note: String?) : PastePick

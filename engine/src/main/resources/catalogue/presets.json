@@ -1,0 +1,2555 @@
+{
+ "format": "studiotab-presets",
+ "version": 1,
+ "presets": [
+  {
+   "nom": "Plug in Baby - guitare",
+   "morceau": "Muse - Plug in Baby",
+   "instrument": "guitare",
+   "notes": "Fuzz épais devant un ampli britannique peu saturé, baffle 4x12. L'octave et la Whammy ne sont pas reproduites. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 55,
+   "modules": {
+    "gate": {
+     "effet": "Noise Gate",
+     "reglages": {
+      "Sensitivity": 45,
+      "Decay": 40
+     }
+    },
+    "efx": {
+     "effet": "Muff Fuzz",
+     "reglages": {
+      "Volume": 55,
+      "Sustain": 72,
+      "Tone": 55
+     }
+    },
+    "amp": {
+     "effet": "Plexi 100",
+     "reglages": {
+      "Gain": 35,
+      "Master": 60,
+      "Bass": 50,
+      "Middle": 60,
+      "Treble": 55,
+      "Presence": 55
+     }
+    },
+    "cab": {
+     "effet": "M1960AV",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "80 Hz",
+      "High Cut": "8 kHz"
+     }
+    },
+    "reverb": {
+     "effet": "Room",
+     "reglages": {
+      "Level": 15,
+      "Decay": 30,
+      "Tone": 50
+     }
+    }
+   }
+  },
+  {
+   "nom": "Plug in Baby - basse",
+   "morceau": "Muse - Plug in Baby",
+   "instrument": "basse",
+   "notes": "Basse ronde avec du mordant : compresseur, légère saturation, baffle 8x10. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 55,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 52,
+      "Sustain": 55
+     }
+    },
+    "efx": {
+     "effet": "Dist One",
+     "reglages": {
+      "Level": 50,
+      "Drive": 35,
+      "Tone": 50
+     }
+    },
+    "amp": {
+     "effet": "AGL",
+     "reglages": {
+      "Gain": 55,
+      "Master": 80,
+      "Bass": 60,
+      "Mid Freq": 60,
+      "Middle": 50,
+      "Treble": 60
+     }
+    },
+    "cab": {
+     "effet": "AGL_DB810",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "7 kHz"
+     }
+    },
+    "eq": {
+     "effet": "6-Band",
+     "reglages": {
+      "100": "+2 dB",
+      "220": "+0 dB",
+      "500": "-2 dB",
+      "1.2K": "+2 dB",
+      "2.6K": "+1 dB",
+      "6.4K": "-2 dB"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Hysteria - guitare",
+   "morceau": "Muse - Hysteria",
+   "instrument": "guitare",
+   "notes": "Saturation serrée d'ampli à fort gain pour le refrain et les accords. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 52,
+   "modules": {
+    "gate": {
+     "effet": "Noise Gate",
+     "reglages": {
+      "Sensitivity": 48,
+      "Decay": 40
+     }
+    },
+    "amp": {
+     "effet": "Brit 800",
+     "reglages": {
+      "Gain": 68,
+      "Master": 62,
+      "Bass": 45,
+      "Middle": 65,
+      "Treble": 58,
+      "Presence": 55
+     }
+    },
+    "cab": {
+     "effet": "M1960AV",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "80 Hz",
+      "High Cut": "8 kHz"
+     }
+    },
+    "reverb": {
+     "effet": "Room",
+     "reglages": {
+      "Level": 12,
+      "Decay": 28,
+      "Tone": 50
+     }
+    }
+   }
+  },
+  {
+   "nom": "Hysteria - basse",
+   "morceau": "Muse - Hysteria",
+   "instrument": "basse",
+   "notes": "Le riff : basse très saturée (fuzz et distorsion), avec du grave conservé par l'ampli de basse. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 52,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 50,
+      "Sustain": 60
+     }
+    },
+    "efx": {
+     "effet": "Muff Fuzz",
+     "reglages": {
+      "Volume": 55,
+      "Sustain": 68,
+      "Tone": 62
+     }
+    },
+    "amp": {
+     "effet": "AGL",
+     "reglages": {
+      "Gain": 62,
+      "Master": 75,
+      "Bass": 58,
+      "Mid Freq": 60,
+      "Middle": 55,
+      "Treble": 62
+     }
+    },
+    "cab": {
+     "effet": "AGL_DB810",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "8 kHz"
+     }
+    },
+    "eq": {
+     "effet": "6-Band",
+     "reglages": {
+      "100": "+3 dB",
+      "220": "-1 dB",
+      "500": "-2 dB",
+      "1.2K": "+2 dB",
+      "2.6K": "+2 dB",
+      "6.4K": "-1 dB"
+     }
+    }
+   }
+  },
+  {
+   "nom": "New Born - guitare",
+   "morceau": "Muse - New Born",
+   "instrument": "guitare",
+   "notes": "Partie saturée : fuzz devant un ampli britannique. L'introduction au piano n'a pas de guitare. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 54,
+   "modules": {
+    "gate": {
+     "effet": "Noise Gate",
+     "reglages": {
+      "Sensitivity": 48,
+      "Decay": 40
+     }
+    },
+    "efx": {
+     "effet": "Muff Fuzz",
+     "reglages": {
+      "Volume": 52,
+      "Sustain": 65,
+      "Tone": 58
+     }
+    },
+    "amp": {
+     "effet": "Brit 800",
+     "reglages": {
+      "Gain": 48,
+      "Master": 62,
+      "Bass": 50,
+      "Middle": 60,
+      "Treble": 58,
+      "Presence": 58
+     }
+    },
+    "cab": {
+     "effet": "M1960AV",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "80 Hz",
+      "High Cut": "8 kHz"
+     }
+    },
+    "reverb": {
+     "effet": "Room",
+     "reglages": {
+      "Level": 14,
+      "Decay": 30,
+      "Tone": 50
+     }
+    }
+   }
+  },
+  {
+   "nom": "New Born - basse",
+   "morceau": "Muse - New Born",
+   "instrument": "basse",
+   "notes": "Basse saturée et nette dans l'attaque. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 54,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 52,
+      "Sustain": 55
+     }
+    },
+    "efx": {
+     "effet": "Dist One",
+     "reglages": {
+      "Level": 52,
+      "Drive": 55,
+      "Tone": 55
+     }
+    },
+    "amp": {
+     "effet": "AGL",
+     "reglages": {
+      "Gain": 58,
+      "Master": 78,
+      "Bass": 60,
+      "Mid Freq": 60,
+      "Middle": 55,
+      "Treble": 60
+     }
+    },
+    "cab": {
+     "effet": "AGL_DB810",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "7 kHz"
+     }
+    },
+    "eq": {
+     "effet": "6-Band",
+     "reglages": {
+      "100": "+2 dB",
+      "220": "+0 dB",
+      "500": "-2 dB",
+      "1.2K": "+2 dB",
+      "2.6K": "+1 dB",
+      "6.4K": "+0 dB"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Time Is Running Out - guitare",
+   "morceau": "Muse - Time Is Running Out",
+   "instrument": "guitare",
+   "notes": "Crunch puis refrain saturé, ampli britannique. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 52,
+   "modules": {
+    "gate": {
+     "effet": "Noise Gate",
+     "reglages": {
+      "Sensitivity": 40,
+      "Decay": 45
+     }
+    },
+    "amp": {
+     "effet": "Brit 800",
+     "reglages": {
+      "Gain": 55,
+      "Master": 62,
+      "Bass": 48,
+      "Middle": 65,
+      "Treble": 56,
+      "Presence": 52
+     }
+    },
+    "cab": {
+     "effet": "M1960AV",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "80 Hz",
+      "High Cut": "8 kHz"
+     }
+    },
+    "reverb": {
+     "effet": "Room",
+     "reglages": {
+      "Level": 15,
+      "Decay": 30,
+      "Tone": 50
+     }
+    }
+   }
+  },
+  {
+   "nom": "Time Is Running Out - basse",
+   "morceau": "Muse - Time Is Running Out",
+   "instrument": "basse",
+   "notes": "Ligne de basse ronde avec une saturation légère qui la fait ressortir. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 55,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 52,
+      "Sustain": 55
+     }
+    },
+    "efx": {
+     "effet": "Dist One",
+     "reglages": {
+      "Level": 50,
+      "Drive": 28,
+      "Tone": 45
+     }
+    },
+    "amp": {
+     "effet": "AGL",
+     "reglages": {
+      "Gain": 52,
+      "Master": 80,
+      "Bass": 65,
+      "Mid Freq": 60,
+      "Middle": 50,
+      "Treble": 52
+     }
+    },
+    "cab": {
+     "effet": "AGL_DB810",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "7 kHz"
+     }
+    },
+    "eq": {
+     "effet": "6-Band",
+     "reglages": {
+      "100": "+2 dB",
+      "220": "+0 dB",
+      "500": "-1 dB",
+      "1.2K": "+1 dB",
+      "2.6K": "+0 dB",
+      "6.4K": "-2 dB"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Supermassive Black Hole - guitare",
+   "morceau": "Muse - Supermassive Black Hole",
+   "instrument": "guitare",
+   "notes": "Fuzz très compressé et peu de grave, son sec. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 52,
+   "modules": {
+    "gate": {
+     "effet": "Noise Gate",
+     "reglages": {
+      "Sensitivity": 55,
+      "Decay": 35
+     }
+    },
+    "efx": {
+     "effet": "Muff Fuzz",
+     "reglages": {
+      "Volume": 50,
+      "Sustain": 78,
+      "Tone": 65
+     }
+    },
+    "amp": {
+     "effet": "Plexi 45",
+     "reglages": {
+      "Gain": 40,
+      "Master": 55,
+      "Bass": 40,
+      "Middle": 68,
+      "Treble": 60,
+      "Presence": 55
+     }
+    },
+    "cab": {
+     "effet": "GB412",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "120 Hz",
+      "High Cut": "7 kHz"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Supermassive Black Hole - basse",
+   "morceau": "Muse - Supermassive Black Hole",
+   "instrument": "basse",
+   "notes": "Basse sèche et précise, saturation modérée. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 55,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 52,
+      "Sustain": 55
+     }
+    },
+    "efx": {
+     "effet": "Dist One",
+     "reglages": {
+      "Level": 50,
+      "Drive": 30,
+      "Tone": 50
+     }
+    },
+    "amp": {
+     "effet": "AGL",
+     "reglages": {
+      "Gain": 50,
+      "Master": 80,
+      "Bass": 58,
+      "Mid Freq": 60,
+      "Middle": 55,
+      "Treble": 52
+     }
+    },
+    "cab": {
+     "effet": "AGL_DB810",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "7 kHz"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Stockholm Syndrome - guitare",
+   "morceau": "Muse - Stockholm Syndrome",
+   "instrument": "guitare",
+   "notes": "Riff à fort gain, ampli moderne et baffle 4x12. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 50,
+   "modules": {
+    "gate": {
+     "effet": "Noise Gate",
+     "reglages": {
+      "Sensitivity": 58,
+      "Decay": 35
+     }
+    },
+    "amp": {
+     "effet": "Dual Rect",
+     "reglages": {
+      "Gain": 68,
+      "Master": 58,
+      "Bass": 52,
+      "Middle": 52,
+      "Treble": 58,
+      "Presence": 60
+     }
+    },
+    "cab": {
+     "effet": "RECT 412",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "80 Hz",
+      "High Cut": "8 kHz"
+     }
+    },
+    "reverb": {
+     "effet": "Room",
+     "reglages": {
+      "Level": 10,
+      "Decay": 25,
+      "Tone": 50
+     }
+    }
+   }
+  },
+  {
+   "nom": "Stockholm Syndrome - basse",
+   "morceau": "Muse - Stockholm Syndrome",
+   "instrument": "basse",
+   "notes": "Basse saturée et lourde. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 52,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 52,
+      "Sustain": 55
+     }
+    },
+    "efx": {
+     "effet": "Muff Fuzz",
+     "reglages": {
+      "Volume": 50,
+      "Sustain": 58,
+      "Tone": 55
+     }
+    },
+    "amp": {
+     "effet": "AGL",
+     "reglages": {
+      "Gain": 62,
+      "Master": 76,
+      "Bass": 62,
+      "Mid Freq": 60,
+      "Middle": 50,
+      "Treble": 58
+     }
+    },
+    "cab": {
+     "effet": "AGL_DB810",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "7 kHz"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Too Young to Die - guitare",
+   "morceau": "Jamiroquai - Too Young to Die",
+   "instrument": "guitare",
+   "notes": "Guitare funk claire et percussive : ampli clair, compression, peu de grave. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 58,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 55,
+      "Sustain": 50
+     }
+    },
+    "amp": {
+     "effet": "Twin Reverb",
+     "reglages": {
+      "Gain": 35,
+      "Master": 60,
+      "Bass": 40,
+      "Middle": 55,
+      "Treble": 62
+     }
+    },
+    "cab": {
+     "effet": "TR212",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "120 Hz",
+      "High Cut": "9 kHz"
+     }
+    },
+    "reverb": {
+     "effet": "Room",
+     "reglages": {
+      "Level": 12,
+      "Decay": 25,
+      "Tone": 50
+     }
+    }
+   }
+  },
+  {
+   "nom": "Too Young to Die - basse",
+   "morceau": "Jamiroquai - Too Young to Die",
+   "instrument": "basse",
+   "notes": "Basse funk ronde et claire, compression nette. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 58,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 55,
+      "Sustain": 62
+     }
+    },
+    "amp": {
+     "effet": "AGL",
+     "reglages": {
+      "Gain": 40,
+      "Master": 82,
+      "Bass": 62,
+      "Mid Freq": 60,
+      "Middle": 50,
+      "Treble": 58
+     }
+    },
+    "cab": {
+     "effet": "AMP_SV410",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "7 kHz"
+     }
+    },
+    "eq": {
+     "effet": "6-Band",
+     "reglages": {
+      "100": "+2 dB",
+      "220": "+0 dB",
+      "500": "-2 dB",
+      "1.2K": "+0 dB",
+      "2.6K": "+2 dB",
+      "6.4K": "+0 dB"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Virtual Insanity - guitare",
+   "morceau": "Jamiroquai - Virtual Insanity",
+   "instrument": "guitare",
+   "notes": "Guitare claire discrète, accords courts. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 55,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 52,
+      "Sustain": 48
+     }
+    },
+    "amp": {
+     "effet": "Jazz Clean",
+     "reglages": {
+      "Gain": 45,
+      "Master": 62,
+      "Bass": 42,
+      "Middle": 55,
+      "Treble": 58
+     }
+    },
+    "cab": {
+     "effet": "JZ120",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "120 Hz",
+      "High Cut": "9 kHz"
+     }
+    },
+    "reverb": {
+     "effet": "Room",
+     "reglages": {
+      "Level": 15,
+      "Decay": 30,
+      "Tone": 50
+     }
+    }
+   }
+  },
+  {
+   "nom": "Virtual Insanity - basse",
+   "morceau": "Jamiroquai - Virtual Insanity",
+   "instrument": "basse",
+   "notes": "Basse profonde et chaude, attaque douce. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 58,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 55,
+      "Sustain": 58
+     }
+    },
+    "amp": {
+     "effet": "AGL",
+     "reglages": {
+      "Gain": 38,
+      "Master": 82,
+      "Bass": 68,
+      "Mid Freq": 60,
+      "Middle": 48,
+      "Treble": 45
+     }
+    },
+    "cab": {
+     "effet": "AMP_SV410",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "5 kHz"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Cosmic Girl - guitare",
+   "morceau": "Jamiroquai - Cosmic Girl",
+   "instrument": "guitare",
+   "notes": "Funk clair avec un peu de chorus. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 55,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 55,
+      "Sustain": 52
+     }
+    },
+    "amp": {
+     "effet": "Jazz Clean",
+     "reglages": {
+      "Gain": 45,
+      "Master": 62,
+      "Bass": 40,
+      "Middle": 55,
+      "Treble": 62
+     }
+    },
+    "cab": {
+     "effet": "JZ120",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "120 Hz",
+      "High Cut": "9 kHz"
+     }
+    },
+    "mod": {
+     "effet": "CE-2",
+     "reglages": {
+      "Rate": 35,
+      "Depth": 35
+     }
+    },
+    "reverb": {
+     "effet": "Room",
+     "reglages": {
+      "Level": 14,
+      "Decay": 30,
+      "Tone": 50
+     }
+    }
+   }
+  },
+  {
+   "nom": "Cosmic Girl - basse",
+   "morceau": "Jamiroquai - Cosmic Girl",
+   "instrument": "basse",
+   "notes": "Basse disco, régulière et compressée. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 58,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 56,
+      "Sustain": 62
+     }
+    },
+    "amp": {
+     "effet": "AGL",
+     "reglages": {
+      "Gain": 40,
+      "Master": 82,
+      "Bass": 62,
+      "Mid Freq": 60,
+      "Middle": 52,
+      "Treble": 55
+     }
+    },
+    "cab": {
+     "effet": "AMP_SV410",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "7 kHz"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Back in Black - guitare",
+   "morceau": "AC/DC - Back in Black",
+   "instrument": "guitare",
+   "notes": "Plexi ouvert, gain moyen : le son vient de l'attaque, pas de la saturation. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 55,
+   "modules": {
+    "amp": {
+     "effet": "Plexi 100",
+     "reglages": {
+      "Gain": 52,
+      "Master": 65,
+      "Bass": 48,
+      "Middle": 65,
+      "Treble": 60,
+      "Presence": 55
+     }
+    },
+    "cab": {
+     "effet": "M1960AX",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "80 Hz",
+      "High Cut": "9 kHz"
+     }
+    },
+    "reverb": {
+     "effet": "Room",
+     "reglages": {
+      "Level": 8,
+      "Decay": 20,
+      "Tone": 50
+     }
+    }
+   }
+  },
+  {
+   "nom": "Back in Black - basse",
+   "morceau": "AC/DC - Back in Black",
+   "instrument": "basse",
+   "notes": "Basse droite et épaisse. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 57,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 52,
+      "Sustain": 55
+     }
+    },
+    "amp": {
+     "effet": "AGL",
+     "reglages": {
+      "Gain": 48,
+      "Master": 82,
+      "Bass": 62,
+      "Mid Freq": 60,
+      "Middle": 55,
+      "Treble": 45
+     }
+    },
+    "cab": {
+     "effet": "AMP_SV810",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "5 kHz"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Highway to Hell - guitare",
+   "morceau": "AC/DC - Highway to Hell",
+   "instrument": "guitare",
+   "notes": "Plexi crunch, médiums en avant. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 55,
+   "modules": {
+    "amp": {
+     "effet": "Plexi 100",
+     "reglages": {
+      "Gain": 55,
+      "Master": 65,
+      "Bass": 48,
+      "Middle": 68,
+      "Treble": 58,
+      "Presence": 55
+     }
+    },
+    "cab": {
+     "effet": "M1960AX",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "80 Hz",
+      "High Cut": "9 kHz"
+     }
+    },
+    "reverb": {
+     "effet": "Room",
+     "reglages": {
+      "Level": 8,
+      "Decay": 20,
+      "Tone": 50
+     }
+    }
+   }
+  },
+  {
+   "nom": "Highway to Hell - basse",
+   "morceau": "AC/DC - Highway to Hell",
+   "instrument": "basse",
+   "notes": "Basse droite et épaisse. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 57,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 52,
+      "Sustain": 55
+     }
+    },
+    "amp": {
+     "effet": "AGL",
+     "reglages": {
+      "Gain": 46,
+      "Master": 82,
+      "Bass": 62,
+      "Mid Freq": 60,
+      "Middle": 55,
+      "Treble": 45
+     }
+    },
+    "cab": {
+     "effet": "AMP_SV810",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "5 kHz"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Sweet Child O' Mine - guitare",
+   "morceau": "Guns N' Roses - Sweet Child O' Mine",
+   "instrument": "guitare",
+   "notes": "Ampli britannique à gain soutenu, son chaud, un peu de delay pour le solo. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 52,
+   "modules": {
+    "gate": {
+     "effet": "Noise Gate",
+     "reglages": {
+      "Sensitivity": 35,
+      "Decay": 50
+     }
+    },
+    "amp": {
+     "effet": "Brit 800",
+     "reglages": {
+      "Gain": 66,
+      "Master": 62,
+      "Bass": 52,
+      "Middle": 68,
+      "Treble": 50,
+      "Presence": 50
+     }
+    },
+    "cab": {
+     "effet": "M1960AV",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "80 Hz",
+      "High Cut": "7 kHz"
+     }
+    },
+    "delay": {
+     "effet": "Digital Delay",
+     "reglages": {
+      "E.Level": 20,
+      "Time": "330 ms",
+      "Feedback": 20
+     }
+    },
+    "reverb": {
+     "effet": "Plate",
+     "reglages": {
+      "Level": 18,
+      "Decay": 35
+     }
+    }
+   }
+  },
+  {
+   "nom": "Sweet Child O' Mine - basse",
+   "morceau": "Guns N' Roses - Sweet Child O' Mine",
+   "instrument": "basse",
+   "notes": "Basse claire avec de l'attaque. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 55,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 52,
+      "Sustain": 55
+     }
+    },
+    "amp": {
+     "effet": "AGL",
+     "reglages": {
+      "Gain": 48,
+      "Master": 80,
+      "Bass": 58,
+      "Mid Freq": 60,
+      "Middle": 55,
+      "Treble": 62
+     }
+    },
+    "cab": {
+     "effet": "AGL_DB810",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "7 kHz"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Enter Sandman - guitare",
+   "morceau": "Metallica - Enter Sandman",
+   "instrument": "guitare",
+   "notes": "Fort gain serré, médiums creusés, noise gate marqué. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 48,
+   "modules": {
+    "gate": {
+     "effet": "Noise Gate",
+     "reglages": {
+      "Sensitivity": 62,
+      "Decay": 30
+     }
+    },
+    "amp": {
+     "effet": "Dual Rect",
+     "reglages": {
+      "Gain": 70,
+      "Master": 55,
+      "Bass": 62,
+      "Middle": 35,
+      "Treble": 62,
+      "Presence": 60
+     }
+    },
+    "cab": {
+     "effet": "RECT 412",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "80 Hz",
+      "High Cut": "8 kHz"
+     }
+    },
+    "eq": {
+     "effet": "6-Band",
+     "reglages": {
+      "100": "+2 dB",
+      "220": "+0 dB",
+      "500": "-4 dB",
+      "1.2K": "+0 dB",
+      "2.6K": "+2 dB",
+      "6.4K": "+0 dB"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Enter Sandman - basse",
+   "morceau": "Metallica - Enter Sandman",
+   "instrument": "basse",
+   "notes": "Basse puissante, peu de médiums. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 55,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 52,
+      "Sustain": 55
+     }
+    },
+    "amp": {
+     "effet": "AGL",
+     "reglages": {
+      "Gain": 52,
+      "Master": 80,
+      "Bass": 65,
+      "Mid Freq": 60,
+      "Middle": 40,
+      "Treble": 55
+     }
+    },
+    "cab": {
+     "effet": "AMP_SV810",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "7 kHz"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Nothing Else Matters - guitare",
+   "morceau": "Metallica - Nothing Else Matters",
+   "instrument": "guitare",
+   "notes": "Arpèges clairs, chorus léger et réverbération. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 55,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 50,
+      "Sustain": 50
+     }
+    },
+    "amp": {
+     "effet": "Jazz Clean",
+     "reglages": {
+      "Gain": 48,
+      "Master": 65,
+      "Bass": 48,
+      "Middle": 55,
+      "Treble": 58
+     }
+    },
+    "cab": {
+     "effet": "JZ120",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "80 Hz",
+      "High Cut": "9 kHz"
+     }
+    },
+    "mod": {
+     "effet": "CE-2",
+     "reglages": {
+      "Rate": 30,
+      "Depth": 35
+     }
+    },
+    "reverb": {
+     "effet": "Hall",
+     "reglages": {
+      "Level": 28,
+      "Decay": 55,
+      "Pre Delay": 30,
+      "Liveliness": 45
+     }
+    }
+   }
+  },
+  {
+   "nom": "Nothing Else Matters - basse",
+   "morceau": "Metallica - Nothing Else Matters",
+   "instrument": "basse",
+   "notes": "Basse douce et ronde. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 57,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 52,
+      "Sustain": 55
+     }
+    },
+    "amp": {
+     "effet": "AGL",
+     "reglages": {
+      "Gain": 38,
+      "Master": 82,
+      "Bass": 62,
+      "Mid Freq": 60,
+      "Middle": 48,
+      "Treble": 45
+     }
+    },
+    "cab": {
+     "effet": "AGL_DB810",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "5 kHz"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Smells Like Teen Spirit - guitare",
+   "morceau": "Nirvana - Smells Like Teen Spirit",
+   "instrument": "guitare",
+   "notes": "Refrain : distorsion franche devant un ampli clair. Le couplet se joue distorsion coupée, avec le chorus. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 50,
+   "modules": {
+    "gate": {
+     "effet": "Noise Gate",
+     "reglages": {
+      "Sensitivity": 40,
+      "Decay": 40
+     }
+    },
+    "efx": {
+     "effet": "Distortion+",
+     "reglages": {
+      "Output": 62,
+      "Sensitivity": 82
+     }
+    },
+    "amp": {
+     "effet": "Twin Reverb",
+     "reglages": {
+      "Gain": 40,
+      "Master": 58,
+      "Bass": 55,
+      "Middle": 45,
+      "Treble": 58
+     }
+    },
+    "cab": {
+     "effet": "GB412",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "80 Hz",
+      "High Cut": "8 kHz"
+     }
+    },
+    "reverb": {
+     "effet": "Room",
+     "reglages": {
+      "Level": 10,
+      "Decay": 25,
+      "Tone": 50
+     }
+    }
+   }
+  },
+  {
+   "nom": "Smells Like Teen Spirit - basse",
+   "morceau": "Nirvana - Smells Like Teen Spirit",
+   "instrument": "basse",
+   "notes": "Basse grasse, légèrement saturée. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 55,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 52,
+      "Sustain": 55
+     }
+    },
+    "efx": {
+     "effet": "Dist One",
+     "reglages": {
+      "Level": 50,
+      "Drive": 25,
+      "Tone": 45
+     }
+    },
+    "amp": {
+     "effet": "AGL",
+     "reglages": {
+      "Gain": 55,
+      "Master": 80,
+      "Bass": 62,
+      "Mid Freq": 60,
+      "Middle": 52,
+      "Treble": 50
+     }
+    },
+    "cab": {
+     "effet": "AGL_DB810",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "7 kHz"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Come As You Are - guitare",
+   "morceau": "Nirvana - Come As You Are",
+   "instrument": "guitare",
+   "notes": "Chorus très marqué sur un son presque clair. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 55,
+   "modules": {
+    "amp": {
+     "effet": "Twin Reverb",
+     "reglages": {
+      "Gain": 42,
+      "Master": 62,
+      "Bass": 55,
+      "Middle": 55,
+      "Treble": 48
+     }
+    },
+    "cab": {
+     "effet": "TR212",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "80 Hz",
+      "High Cut": "7 kHz"
+     }
+    },
+    "mod": {
+     "effet": "CE-2",
+     "reglages": {
+      "Rate": 28,
+      "Depth": 72
+     }
+    },
+    "reverb": {
+     "effet": "Room",
+     "reglages": {
+      "Level": 14,
+      "Decay": 30,
+      "Tone": 50
+     }
+    }
+   }
+  },
+  {
+   "nom": "Come As You Are - basse",
+   "morceau": "Nirvana - Come As You Are",
+   "instrument": "basse",
+   "notes": "Basse ronde. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 57,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 52,
+      "Sustain": 55
+     }
+    },
+    "amp": {
+     "effet": "AGL",
+     "reglages": {
+      "Gain": 46,
+      "Master": 80,
+      "Bass": 62,
+      "Mid Freq": 60,
+      "Middle": 52,
+      "Treble": 45
+     }
+    },
+    "cab": {
+     "effet": "AGL_DB810",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "5 kHz"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Californication - guitare",
+   "morceau": "Red Hot Chili Peppers - Californication",
+   "instrument": "guitare",
+   "notes": "Son presque clair et sec, type Stratocaster dans un ampli peu poussé. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 57,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 50,
+      "Sustain": 45
+     }
+    },
+    "amp": {
+     "effet": "Twin Reverb",
+     "reglages": {
+      "Gain": 38,
+      "Master": 62,
+      "Bass": 48,
+      "Middle": 55,
+      "Treble": 58
+     }
+    },
+    "cab": {
+     "effet": "TR212",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "80 Hz",
+      "High Cut": "9 kHz"
+     }
+    },
+    "reverb": {
+     "effet": "Room",
+     "reglages": {
+      "Level": 12,
+      "Decay": 28,
+      "Tone": 50
+     }
+    }
+   }
+  },
+  {
+   "nom": "Californication - basse",
+   "morceau": "Red Hot Chili Peppers - Californication",
+   "instrument": "basse",
+   "notes": "Basse claire et dynamique. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 57,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 52,
+      "Sustain": 55
+     }
+    },
+    "amp": {
+     "effet": "AGL",
+     "reglages": {
+      "Gain": 46,
+      "Master": 80,
+      "Bass": 58,
+      "Mid Freq": 60,
+      "Middle": 52,
+      "Treble": 60
+     }
+    },
+    "cab": {
+     "effet": "AMP_SV410",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "7 kHz"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Under the Bridge - guitare",
+   "morceau": "Red Hot Chili Peppers - Under the Bridge",
+   "instrument": "guitare",
+   "notes": "Clair, chaud, avec une réverbération légère. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 57,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 48,
+      "Sustain": 48
+     }
+    },
+    "amp": {
+     "effet": "Deluxe Rvb",
+     "reglages": {
+      "Gain": 40,
+      "Master": 65,
+      "Bass": 50,
+      "Middle": 58,
+      "Treble": 55
+     }
+    },
+    "cab": {
+     "effet": "TR212",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "80 Hz",
+      "High Cut": "9 kHz"
+     }
+    },
+    "reverb": {
+     "effet": "Spring",
+     "reglages": {
+      "Level": 22,
+      "Decay": 30
+     }
+    }
+   }
+  },
+  {
+   "nom": "Under the Bridge - basse",
+   "morceau": "Red Hot Chili Peppers - Under the Bridge",
+   "instrument": "basse",
+   "notes": "Basse chaude et présente. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 57,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 52,
+      "Sustain": 55
+     }
+    },
+    "amp": {
+     "effet": "AGL",
+     "reglages": {
+      "Gain": 44,
+      "Master": 80,
+      "Bass": 62,
+      "Mid Freq": 60,
+      "Middle": 52,
+      "Treble": 52
+     }
+    },
+    "cab": {
+     "effet": "AMP_SV410",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "7 kHz"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Killing in the Name - guitare",
+   "morceau": "Rage Against the Machine - Killing in the Name",
+   "instrument": "guitare",
+   "notes": "Ampli britannique serré, gain fort mais lisible. Guitare accordée en drop D. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 52,
+   "modules": {
+    "gate": {
+     "effet": "Noise Gate",
+     "reglages": {
+      "Sensitivity": 52,
+      "Decay": 35
+     }
+    },
+    "amp": {
+     "effet": "Brit 800",
+     "reglages": {
+      "Gain": 64,
+      "Master": 62,
+      "Bass": 58,
+      "Middle": 60,
+      "Treble": 55,
+      "Presence": 55
+     }
+    },
+    "cab": {
+     "effet": "M1960AV",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "80 Hz",
+      "High Cut": "8 kHz"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Killing in the Name - basse",
+   "morceau": "Rage Against the Machine - Killing in the Name",
+   "instrument": "basse",
+   "notes": "Basse saturée et agressive. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 52,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 52,
+      "Sustain": 55
+     }
+    },
+    "efx": {
+     "effet": "Muff Fuzz",
+     "reglages": {
+      "Volume": 50,
+      "Sustain": 52,
+      "Tone": 55
+     }
+    },
+    "amp": {
+     "effet": "AGL",
+     "reglages": {
+      "Gain": 60,
+      "Master": 78,
+      "Bass": 62,
+      "Mid Freq": 60,
+      "Middle": 55,
+      "Treble": 58
+     }
+    },
+    "cab": {
+     "effet": "AGL_DB810",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "7 kHz"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Seven Nation Army - guitare",
+   "morceau": "The White Stripes - Seven Nation Army",
+   "instrument": "guitare",
+   "notes": "Son brut et fuzzé. Le riff d'origine est joué à la guitare avec une octave vers le bas. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 52,
+   "modules": {
+    "gate": {
+     "effet": "Noise Gate",
+     "reglages": {
+      "Sensitivity": 48,
+      "Decay": 40
+     }
+    },
+    "efx": {
+     "effet": "Muff Fuzz",
+     "reglages": {
+      "Volume": 48,
+      "Sustain": 55,
+      "Tone": 50
+     }
+    },
+    "amp": {
+     "effet": "Tweedy",
+     "reglages": {
+      "Gain": 55,
+      "Master": 62,
+      "Tone": 55
+     }
+    },
+    "cab": {
+     "effet": "A212",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "80 Hz",
+      "High Cut": "7 kHz"
+     }
+    },
+    "reverb": {
+     "effet": "Room",
+     "reglages": {
+      "Level": 15,
+      "Decay": 30,
+      "Tone": 50
+     }
+    }
+   }
+  },
+  {
+   "nom": "Seven Nation Army - basse",
+   "morceau": "The White Stripes - Seven Nation Army",
+   "instrument": "basse",
+   "notes": "Pour jouer le riff à la basse : son plein, un peu de grain. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 55,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 52,
+      "Sustain": 55
+     }
+    },
+    "efx": {
+     "effet": "Dist One",
+     "reglages": {
+      "Level": 50,
+      "Drive": 30,
+      "Tone": 45
+     }
+    },
+    "amp": {
+     "effet": "AGL",
+     "reglages": {
+      "Gain": 55,
+      "Master": 80,
+      "Bass": 64,
+      "Mid Freq": 60,
+      "Middle": 55,
+      "Treble": 48
+     }
+    },
+    "cab": {
+     "effet": "AGL_DB810",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "5 kHz"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Smoke on the Water - guitare",
+   "morceau": "Deep Purple - Smoke on the Water",
+   "instrument": "guitare",
+   "notes": "Crunch d'ampli britannique, médiums présents. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 55,
+   "modules": {
+    "amp": {
+     "effet": "Plexi 100",
+     "reglages": {
+      "Gain": 50,
+      "Master": 65,
+      "Bass": 45,
+      "Middle": 70,
+      "Treble": 58,
+      "Presence": 55
+     }
+    },
+    "cab": {
+     "effet": "M1960AX",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "80 Hz",
+      "High Cut": "9 kHz"
+     }
+    },
+    "reverb": {
+     "effet": "Room",
+     "reglages": {
+      "Level": 12,
+      "Decay": 30,
+      "Tone": 50
+     }
+    }
+   }
+  },
+  {
+   "nom": "Smoke on the Water - basse",
+   "morceau": "Deep Purple - Smoke on the Water",
+   "instrument": "basse",
+   "notes": "Basse avec de l'attaque et un léger grain. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 55,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 52,
+      "Sustain": 55
+     }
+    },
+    "efx": {
+     "effet": "Dist One",
+     "reglages": {
+      "Level": 50,
+      "Drive": 22,
+      "Tone": 55
+     }
+    },
+    "amp": {
+     "effet": "AGL",
+     "reglages": {
+      "Gain": 55,
+      "Master": 80,
+      "Bass": 58,
+      "Mid Freq": 60,
+      "Middle": 58,
+      "Treble": 58
+     }
+    },
+    "cab": {
+     "effet": "AGL_DB810",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "7 kHz"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Whole Lotta Love - guitare",
+   "morceau": "Led Zeppelin - Whole Lotta Love",
+   "instrument": "guitare",
+   "notes": "Crunch ouvert et un peu de slap-back. Les effets de studio de l'original ne sont pas reproduits. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 53,
+   "modules": {
+    "amp": {
+     "effet": "Plexi 45",
+     "reglages": {
+      "Gain": 62,
+      "Master": 62,
+      "Bass": 50,
+      "Middle": 65,
+      "Treble": 58,
+      "Presence": 55
+     }
+    },
+    "cab": {
+     "effet": "GB412",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "80 Hz",
+      "High Cut": "8 kHz"
+     }
+    },
+    "delay": {
+     "effet": "Tape Echo",
+     "reglages": {
+      "Level": 18,
+      "Time": "110 ms",
+      "Repeat": 10
+     }
+    },
+    "reverb": {
+     "effet": "Room",
+     "reglages": {
+      "Level": 14,
+      "Decay": 30,
+      "Tone": 50
+     }
+    }
+   }
+  },
+  {
+   "nom": "Whole Lotta Love - basse",
+   "morceau": "Led Zeppelin - Whole Lotta Love",
+   "instrument": "basse",
+   "notes": "Basse chaude, attaque aux doigts. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 57,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 52,
+      "Sustain": 55
+     }
+    },
+    "amp": {
+     "effet": "Bass Mate",
+     "reglages": {
+      "Gain": 50,
+      "Master": 80,
+      "Bass": 62,
+      "Middle": 55,
+      "Treble": 45,
+      "Presence": 60
+     }
+    },
+    "cab": {
+     "effet": "BASSGUY410",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "5 kHz"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Purple Haze - guitare",
+   "morceau": "Jimi Hendrix - Purple Haze",
+   "instrument": "guitare",
+   "notes": "Fuzz devant un Plexi. L'Octavia du solo n'est pas reproduite. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 52,
+   "modules": {
+    "gate": {
+     "effet": "Noise Gate",
+     "reglages": {
+      "Sensitivity": 40,
+      "Decay": 45
+     }
+    },
+    "efx": {
+     "effet": "Muff Fuzz",
+     "reglages": {
+      "Volume": 50,
+      "Sustain": 58,
+      "Tone": 58
+     }
+    },
+    "amp": {
+     "effet": "Plexi 100",
+     "reglages": {
+      "Gain": 45,
+      "Master": 65,
+      "Bass": 50,
+      "Middle": 60,
+      "Treble": 55,
+      "Presence": 55
+     }
+    },
+    "cab": {
+     "effet": "M1960AX",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "80 Hz",
+      "High Cut": "8 kHz"
+     }
+    },
+    "reverb": {
+     "effet": "Room",
+     "reglages": {
+      "Level": 14,
+      "Decay": 32,
+      "Tone": 50
+     }
+    }
+   }
+  },
+  {
+   "nom": "Purple Haze - basse",
+   "morceau": "Jimi Hendrix - Purple Haze",
+   "instrument": "basse",
+   "notes": "Basse ronde et un peu poussée. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 55,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 52,
+      "Sustain": 55
+     }
+    },
+    "amp": {
+     "effet": "Bass Mate",
+     "reglages": {
+      "Gain": 55,
+      "Master": 80,
+      "Bass": 60,
+      "Middle": 55,
+      "Treble": 45,
+      "Presence": 60
+     }
+    },
+    "cab": {
+     "effet": "BASSGUY410",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "5 kHz"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Another Brick in the Wall - guitare",
+   "morceau": "Pink Floyd - Another Brick in the Wall",
+   "instrument": "guitare",
+   "notes": "Clair compressé et léger delay pour la rythmique ; montez le gain pour le solo. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 55,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 55,
+      "Sustain": 58
+     }
+    },
+    "amp": {
+     "effet": "Hiwire",
+     "reglages": {
+      "Gain": 35,
+      "Master": 68,
+      "Bass": 55,
+      "Middle": 55,
+      "Treble": 58,
+      "Presence": 50
+     }
+    },
+    "cab": {
+     "effet": "HIWIRE412",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "80 Hz",
+      "High Cut": "9 kHz"
+     }
+    },
+    "delay": {
+     "effet": "Digital Delay",
+     "reglages": {
+      "E.Level": 18,
+      "Time": "440 ms",
+      "Feedback": 22
+     }
+    },
+    "reverb": {
+     "effet": "Plate",
+     "reglages": {
+      "Level": 18,
+      "Decay": 35
+     }
+    }
+   }
+  },
+  {
+   "nom": "Another Brick in the Wall - basse",
+   "morceau": "Pink Floyd - Another Brick in the Wall",
+   "instrument": "basse",
+   "notes": "Basse ronde et mate. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 57,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 52,
+      "Sustain": 55
+     }
+    },
+    "amp": {
+     "effet": "AGL",
+     "reglages": {
+      "Gain": 42,
+      "Master": 82,
+      "Bass": 64,
+      "Mid Freq": 60,
+      "Middle": 50,
+      "Treble": 40
+     }
+    },
+    "cab": {
+     "effet": "AGL_DB810",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "5 kHz"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Comfortably Numb - guitare",
+   "morceau": "Pink Floyd - Comfortably Numb",
+   "instrument": "guitare",
+   "notes": "Solo : fuzz doux, Hiwatt, delay long et réverbération. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 50,
+   "modules": {
+    "gate": {
+     "effet": "Noise Gate",
+     "reglages": {
+      "Sensitivity": 35,
+      "Decay": 60
+     }
+    },
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 52,
+      "Sustain": 55
+     }
+    },
+    "efx": {
+     "effet": "Muff Fuzz",
+     "reglages": {
+      "Volume": 52,
+      "Sustain": 68,
+      "Tone": 48
+     }
+    },
+    "amp": {
+     "effet": "Hiwire",
+     "reglages": {
+      "Gain": 35,
+      "Master": 66,
+      "Bass": 55,
+      "Middle": 60,
+      "Treble": 52,
+      "Presence": 45
+     }
+    },
+    "cab": {
+     "effet": "HIWIRE412",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "80 Hz",
+      "High Cut": "7 kHz"
+     }
+    },
+    "delay": {
+     "effet": "Digital Delay",
+     "reglages": {
+      "E.Level": 30,
+      "Time": "440 ms",
+      "Feedback": 32
+     }
+    },
+    "reverb": {
+     "effet": "Hall",
+     "reglages": {
+      "Level": 25,
+      "Decay": 55,
+      "Pre Delay": 30,
+      "Liveliness": 45
+     }
+    }
+   }
+  },
+  {
+   "nom": "Comfortably Numb - basse",
+   "morceau": "Pink Floyd - Comfortably Numb",
+   "instrument": "basse",
+   "notes": "Basse profonde et douce. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 57,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 52,
+      "Sustain": 55
+     }
+    },
+    "amp": {
+     "effet": "AGL",
+     "reglages": {
+      "Gain": 40,
+      "Master": 82,
+      "Bass": 64,
+      "Mid Freq": 60,
+      "Middle": 48,
+      "Treble": 40
+     }
+    },
+    "cab": {
+     "effet": "AGL_DB810",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "5 kHz"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Sultans of Swing - guitare",
+   "morceau": "Dire Straits - Sultans of Swing",
+   "instrument": "guitare",
+   "notes": "Clair avec un soupçon de grain, réverbération à ressort, jeu aux doigts. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 58,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 48,
+      "Sustain": 45
+     }
+    },
+    "amp": {
+     "effet": "Twin Reverb",
+     "reglages": {
+      "Gain": 40,
+      "Master": 62,
+      "Bass": 45,
+      "Middle": 58,
+      "Treble": 62
+     }
+    },
+    "cab": {
+     "effet": "TR212",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "100 Hz",
+      "High Cut": "9 kHz"
+     }
+    },
+    "reverb": {
+     "effet": "Spring",
+     "reglages": {
+      "Level": 20,
+      "Decay": 28
+     }
+    }
+   }
+  },
+  {
+   "nom": "Sultans of Swing - basse",
+   "morceau": "Dire Straits - Sultans of Swing",
+   "instrument": "basse",
+   "notes": "Basse claire et souple. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 57,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 52,
+      "Sustain": 55
+     }
+    },
+    "amp": {
+     "effet": "AGL",
+     "reglages": {
+      "Gain": 40,
+      "Master": 80,
+      "Bass": 58,
+      "Mid Freq": 60,
+      "Middle": 50,
+      "Treble": 55
+     }
+    },
+    "cab": {
+     "effet": "AMP_SV410",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "7 kHz"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Another One Bites the Dust - guitare",
+   "morceau": "Queen - Another One Bites the Dust",
+   "instrument": "guitare",
+   "notes": "Accords secs et clairs. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 55,
+   "modules": {
+    "amp": {
+     "effet": "Class A30",
+     "reglages": {
+      "Gain": 40,
+      "Master": 70,
+      "Bass": 45,
+      "Treble": 62,
+      "Cut": 45
+     }
+    },
+    "cab": {
+     "effet": "A212",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "100 Hz",
+      "High Cut": "9 kHz"
+     }
+    },
+    "reverb": {
+     "effet": "Room",
+     "reglages": {
+      "Level": 8,
+      "Decay": 20,
+      "Tone": 50
+     }
+    }
+   }
+  },
+  {
+   "nom": "Another One Bites the Dust - basse",
+   "morceau": "Queen - Another One Bites the Dust",
+   "instrument": "basse",
+   "notes": "Basse sèche, médiums bas, peu d'aigus. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 58,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 58,
+      "Sustain": 62
+     }
+    },
+    "amp": {
+     "effet": "AGL",
+     "reglages": {
+      "Gain": 42,
+      "Master": 82,
+      "Bass": 64,
+      "Mid Freq": 60,
+      "Middle": 55,
+      "Treble": 40
+     }
+    },
+    "cab": {
+     "effet": "AMP_SV410",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "5 kHz"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Creep - guitare",
+   "morceau": "Radiohead - Creep",
+   "instrument": "guitare",
+   "notes": "Refrain : distorsion violente. Coupez le module efx pour les couplets clairs. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 50,
+   "modules": {
+    "gate": {
+     "effet": "Noise Gate",
+     "reglages": {
+      "Sensitivity": 45,
+      "Decay": 40
+     }
+    },
+    "efx": {
+     "effet": "Eat Dist",
+     "reglages": {
+      "Volume": 55,
+      "Distortion": 70,
+      "Filter": 55
+     }
+    },
+    "amp": {
+     "effet": "Class A30",
+     "reglages": {
+      "Gain": 45,
+      "Master": 65,
+      "Bass": 55,
+      "Treble": 55,
+      "Cut": 45
+     }
+    },
+    "cab": {
+     "effet": "A212",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "80 Hz",
+      "High Cut": "8 kHz"
+     }
+    },
+    "reverb": {
+     "effet": "Room",
+     "reglages": {
+      "Level": 15,
+      "Decay": 35,
+      "Tone": 50
+     }
+    }
+   }
+  },
+  {
+   "nom": "Creep - basse",
+   "morceau": "Radiohead - Creep",
+   "instrument": "basse",
+   "notes": "Basse ronde et stable. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 57,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 52,
+      "Sustain": 55
+     }
+    },
+    "amp": {
+     "effet": "AGL",
+     "reglages": {
+      "Gain": 44,
+      "Master": 80,
+      "Bass": 62,
+      "Mid Freq": 60,
+      "Middle": 50,
+      "Treble": 45
+     }
+    },
+    "cab": {
+     "effet": "AGL_DB810",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "5 kHz"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Do I Wanna Know? - guitare",
+   "morceau": "Arctic Monkeys - Do I Wanna Know?",
+   "instrument": "guitare",
+   "notes": "Crunch grave et épais, réverbération courte. Guitare baritone ou accordage plus bas dans l'original. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 55,
+   "modules": {
+    "gate": {
+     "effet": "Noise Gate",
+     "reglages": {
+      "Sensitivity": 38,
+      "Decay": 45
+     }
+    },
+    "efx": {
+     "effet": "Blues Drive",
+     "reglages": {
+      "Level": 45,
+      "Gain": 55,
+      "Tone": 40
+     }
+    },
+    "amp": {
+     "effet": "Class A30",
+     "reglages": {
+      "Gain": 48,
+      "Master": 65,
+      "Bass": 60,
+      "Treble": 45,
+      "Cut": 55
+     }
+    },
+    "cab": {
+     "effet": "A212",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "60 Hz",
+      "High Cut": "7 kHz"
+     }
+    },
+    "reverb": {
+     "effet": "Spring",
+     "reglages": {
+      "Level": 18,
+      "Decay": 30
+     }
+    }
+   }
+  },
+  {
+   "nom": "Do I Wanna Know? - basse",
+   "morceau": "Arctic Monkeys - Do I Wanna Know?",
+   "instrument": "basse",
+   "notes": "Basse pleine avec un peu de grain. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 55,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 52,
+      "Sustain": 55
+     }
+    },
+    "efx": {
+     "effet": "Dist One",
+     "reglages": {
+      "Level": 50,
+      "Drive": 20,
+      "Tone": 40
+     }
+    },
+    "amp": {
+     "effet": "AGL",
+     "reglages": {
+      "Gain": 52,
+      "Master": 80,
+      "Bass": 65,
+      "Mid Freq": 60,
+      "Middle": 52,
+      "Treble": 45
+     }
+    },
+    "cab": {
+     "effet": "AGL_DB810",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "5 kHz"
+     }
+    }
+   }
+  },
+  {
+   "nom": "Message in a Bottle - guitare",
+   "morceau": "The Police - Message in a Bottle",
+   "instrument": "guitare",
+   "notes": "Clair avec flanger ou chorus, attaque nette. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 55,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 55,
+      "Sustain": 50
+     }
+    },
+    "amp": {
+     "effet": "Jazz Clean",
+     "reglages": {
+      "Gain": 50,
+      "Master": 62,
+      "Bass": 42,
+      "Middle": 62,
+      "Treble": 62
+     }
+    },
+    "cab": {
+     "effet": "JZ120",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "100 Hz",
+      "High Cut": "9 kHz"
+     }
+    },
+    "mod": {
+     "effet": "Flanger",
+     "reglages": {
+      "Rate": 20,
+      "Width": 45,
+      "Level": 50,
+      "Feedback": 35
+     }
+    },
+    "reverb": {
+     "effet": "Room",
+     "reglages": {
+      "Level": 14,
+      "Decay": 30,
+      "Tone": 50
+     }
+    }
+   }
+  },
+  {
+   "nom": "Message in a Bottle - basse",
+   "morceau": "The Police - Message in a Bottle",
+   "instrument": "basse",
+   "notes": "Basse nette et ronde. Point de départ d'après ma connaissance du matériel, non vérifié à l'oreille : ajustez le gain en premier.",
+   "niveau": 57,
+   "modules": {
+    "comp": {
+     "effet": "Rose Comp",
+     "reglages": {
+      "Level": 52,
+      "Sustain": 55
+     }
+    },
+    "amp": {
+     "effet": "AGL",
+     "reglages": {
+      "Gain": 42,
+      "Master": 80,
+      "Bass": 60,
+      "Mid Freq": 60,
+      "Middle": 52,
+      "Treble": 55
+     }
+    },
+    "cab": {
+     "effet": "AMP_SV410",
+     "reglages": {
+      "Level": "+0 dB",
+      "Low Cut": "30 Hz",
+      "High Cut": "7 kHz"
+     }
+    }
+   }
+  }
+ ]
+}
